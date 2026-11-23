@@ -1,0 +1,992 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudySpace - Study Session Tracker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+
+<div id="authScreen" class="auth-screen">
+    <div class="auth-layout">
+
+        <section class="auth-form-panel">
+
+            <div class="auth-logo">
+                <span class="logo-icon">S</span>
+                <h1>StudySpace</h1>
+            </div>
+
+            <div class="auth-form-content">
+
+                <div class="auth-heading">
+                    <span class="auth-eyebrow">WELCOME TO STUDYSPACE</span>
+                    <h2 id="authTitle">Welcome Back!</h2>
+                    <p id="authDescription">Sign in to continue your study journey.</p>
+                </div>
+
+                <form id="loginForm">
+
+                    <div class="form-field">
+                        <label for="loginEmail">Email address</label>
+                        <input
+                            type="email"
+                            id="loginEmail"
+                            placeholder="Enter your email"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-field">
+                        <label for="loginPassword">Password</label>
+                        <input
+                            type="password"
+                            id="loginPassword"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="auth-submit-button">
+                        Login <span>→</span>
+                    </button>
+
+                    <p class="auth-switch">
+                        Don't have an account?
+                        <button type="button" id="showRegisterButton">Register</button>
+                    </p>
+
+                </form>
+
+                <form id="registerForm" hidden>
+
+                    <div class="form-field">
+                        <label for="registerName">Full name</label>
+                        <input
+                            type="text"
+                            id="registerName"
+                            placeholder="Enter your name"
+                            autocomplete="name"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-field">
+                        <label for="registerEmail">Email address</label>
+                        <input
+                            type="email"
+                            id="registerEmail"
+                            placeholder="Enter your email"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-field">
+                        <label for="registerPassword">Password</label>
+                        <input
+                            type="password"
+                            id="registerPassword"
+                            placeholder="At least 6 characters"
+                            minlength="6"
+                            autocomplete="new-password"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="auth-submit-button">
+                        Create Account <span>→</span>
+                    </button>
+
+                    <p class="auth-switch">
+                        Already have an account?
+                        <button type="button" id="showLoginButton">Login</button>
+                    </p>
+
+                </form>
+
+                <p id="authMessage" class="auth-message" aria-live="polite"></p>
+
+            </div>
+
+            <p class="auth-copyright">© 2026 StudySpace. All rights reserved.</p>
+
+        </section>
+
+        <section class="auth-image-panel">
+
+            <img
+                class="auth-background-image"
+                src="https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=1400&q=85"
+                alt="Books and study materials"
+            >
+
+            <div class="auth-image-overlay"></div>
+
+            <div class="auth-image-content">
+
+                <span class="auth-image-label">YOUR SPACE TO FOCUS</span>
+
+                <h2>Make time for your goals.</h2>
+
+                <p>
+                    Create better study habits, stay organized,
+                    and make every focused session count.
+                </p>
+
+                <div class="auth-photo-card">
+                    <span>✦ YOUR STUDY JOURNEY</span>
+                    <h3>One step at a time.</h3>
+                    <p>Stay focused. Keep learning. Keep growing.</p>
+                </div>
+
+                <div class="auth-image-footer">
+                    A better way to manage your study time.
+                </div>
+
+            </div>
+
+        </section>
+
+    </div>
+</div>
+
+
+
+<div class="app-container" id="appContainer" hidden>
+
+    <aside class="sidebar" id="sidebar">
+
+        <div class="logo">
+            <span class="logo-icon">S</span>
+            <h2>StudySpace</h2>
+        </div>
+
+        <div class="sidebar-nav-heading">
+            <p class="menu-label">MENU</p>
+
+            <button
+                type="button"
+                class="sidebar-toggle"
+                id="sidebarToggle"
+                aria-label="Collapse sidebar"
+                aria-expanded="true"
+                aria-controls="sidebar"
+                title="Collapse sidebar"
+            >
+                «
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <button class="nav-button active" data-page="timer" title="Study Timer">
+                <span class="nav-icon">◷</span>
+                <span class="nav-text">Study Timer</span>
+            </button>
+
+            <button class="nav-button" data-page="subjects" title="My Subjects">
+                <span class="nav-icon">▤</span>
+                <span class="nav-text">My Subjects</span>
+            </button>
+
+            <button class="nav-button" data-page="history" title="Study History">
+                <span class="nav-icon">◴</span>
+                <span class="nav-text">Study History</span>
+            </button>
+
+            <button class="nav-button" data-page="weekly" title="Weekly Summary">
+                <span class="nav-icon">▥</span>
+                <span class="nav-text">Weekly Summary</span>
+            </button>
+
+            <button class="nav-button" data-page="calendar" title="Study Calendar">
+                <span class="nav-icon">▦</span>
+                <span class="nav-text">Study Calendar</span>
+            </button>
+
+            <button class="nav-button" data-page="settings" title="Settings">
+                <span class="nav-icon">⚙</span>
+                <span class="nav-text">Settings</span>
+            </button>
+
+        </nav>
+
+        <div class="sidebar-message">
+            <h4>Small steps. Big progress.</h4>
+            <p>Your next focused session is a fresh start.</p>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-note">Make time for what matters.</div>
+        </div>
+
+        <div class="sidebar-profile">
+            <div>
+                <h4 id="profileName">Student</h4>
+                <p id="profileEmail">Student workspace</p>
+            </div>
+
+            <button type="button" id="logoutButton" class="logout-button">
+                Logout
+            </button>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <div class="page-container">
+
+            <section class="page active" id="timer">
+
+                <div class="page-heading">
+                    <div>
+                        <h1>Study Timer</h1>
+                        <p>One focused session at a time. You've got this.</p>
+                    </div>
+                    <span class="heading-badge">Your focus, your pace</span>
+                </div>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-icon blue">◷</div>
+                        <div>
+                            <p>Today's focus</p>
+                            <h2 id="todayFocus">0m</h2>
+                            <small>Your daily study progress</small>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon purple">✓</div>
+                        <div>
+                            <p>Sessions saved</p>
+                            <h2 id="completedSessions">0</h2>
+                            <small>Today's completed sessions</small>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon yellow">ϟ</div>
+                        <div>
+                            <p>Current streak</p>
+                            <h2 id="currentStreak">0 days</h2>
+                            <small>Build your study habit</small>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon green">▥</div>
+                        <div>
+                            <p>This week</p>
+                            <h2 id="weeklyFocusStat">0m</h2>
+                            <small>Your weekly study time</small>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="timer-layout">
+
+                    <div class="timer-card">
+
+                        <div class="card-heading">
+                            <div>
+                                <h3>Focus timer</h3>
+                                <p>Choose how you want to track your study time.</p>
+                            </div>
+                            <span class="live-label">● Ready</span>
+                        </div>
+
+                        <div class="timer-settings">
+
+                            <div class="setting-group">
+                                <label for="timerPreset">Timer type</label>
+                                <select id="timerPreset">
+                                    <option value="countup">Count up (no limit)</option>
+                                    <option value="25">25 minutes</option>
+                                    <option value="50">50 minutes</option>
+                                    <option value="60">1 hour</option>
+                                    <option value="120">2 hours</option>
+                                    <option value="custom">Custom duration</option>
+                                </select>
+                            </div>
+
+                            <div class="setting-group custom-duration" id="customDurationGroup" hidden>
+                                <label for="customMinutes">Duration in minutes</label>
+                                <input type="number" id="customMinutes" min="1" max="600" value="30">
+                            </div>
+
+                        </div>
+
+                        <div class="timer-subject">
+                            <label for="timerSubject">Select subject</label>
+                            <select id="timerSubject">
+                                <option value="">Choose a subject</option>
+                            </select>
+                        </div>
+
+                        <div class="timer-display-container">
+
+                            <div class="timer-circle" id="timerCircle">
+
+                                <svg
+                                    class="timer-progress-ring"
+                                    viewBox="0 0 220 220"
+                                    aria-hidden="true"
+                                >
+                                    <circle
+                                        class="timer-progress-background"
+                                        cx="110"
+                                        cy="110"
+                                        r="100"
+                                    ></circle>
+
+                                    <circle
+                                        class="timer-progress-bar"
+                                        id="timerProgressRing"
+                                        cx="110"
+                                        cy="110"
+                                        r="100"
+                                    ></circle>
+                                </svg>
+
+                                <div class="timer-circle-inner">
+                                    <h1 id="timerDisplay">00:00</h1>
+                                    <p id="timerStatus">READY TO FOCUS</p>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="timer-controls">
+                            <button id="startButton" class="start-button">▶ Start</button>
+                            <button id="pauseButton" class="control-button" disabled>Ⅱ Pause</button>
+                            <button id="saveSessionButton" class="save-button" disabled>✓ Save Session</button>
+                            <button id="resetButton" class="reset-button" disabled>↻ Reset</button>
+                        </div>
+
+                        <p id="timerMessage" class="timer-message" aria-live="polite">
+                            Choose a subject and start your study session.
+                        </p>
+
+                    </div>
+
+                    <div class="goal-card">
+
+                        <div class="card-heading">
+                            <h3>Today's goal</h3>
+                            <span class="goal-badge" id="goalPercentage">0%</span>
+                        </div>
+
+                        <div class="goal-progress">
+                            <h2 id="goalStudyTime">0m</h2>
+                            <span>/ 3h</span>
+                        </div>
+
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="goalProgressBar"></div>
+                        </div>
+
+                        <p class="goal-description">
+                            Your daily goal is 3 hours of focused study.
+                        </p>
+
+                        <div class="goal-divider"></div>
+
+                        <div class="reminder-box">
+                            <h4>A little reminder</h4>
+                            <p>Put your phone out of reach. Give your mind a little room to think.</p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="subjects-card">
+
+                    <div class="card-heading">
+                        <div>
+                            <h3>My Subjects</h3>
+                            <p>Quick view of your study subjects.</p>
+                        </div>
+
+                        <button type="button" class="primary-button" id="showAddSubjectButton">
+                            + Add Subject
+                        </button>
+                    </div>
+
+                    <div id="subjectList" class="subject-list">
+                        <p class="empty-message">No subjects added yet.</p>
+                    </div>
+
+                </div>
+
+                <div class="weekly-card">
+
+                    <div class="card-heading">
+                        <div>
+                            <h3>Weekly focus</h3>
+                            <p>Your study progress this week.</p>
+                        </div>
+                        <span>This week</span>
+                    </div>
+
+                    <div class="weekly-total">
+                        <h2 id="weeklyPreviewTime">0m</h2>
+                    </div>
+
+                    <div class="weekly-chart" id="weeklyPreviewChart"></div>
+
+                </div>
+
+            </section>
+
+
+            <section class="page" id="subjects">
+
+                <div class="page-heading">
+                    <div>
+                        <h1>My Subjects</h1>
+                        <p>Manage your subjects, goals, exam dates, and study progress.</p>
+                    </div>
+                </div>
+
+                <div class="content-card">
+
+                    <h3>Add a new subject</h3>
+
+                    <form id="subjectForm" class="subject-form">
+
+                        <div class="form-field full-width">
+                            <label for="subjectName">Name</label>
+                            <input type="text" id="subjectName" placeholder="e.g. Java Programming" required>
+                        </div>
+
+                        <div class="subject-form-grid">
+
+                            <div class="form-field">
+                                <label for="subjectGoal">Goal hours</label>
+                                <input type="number" id="subjectGoal" min="1" max="10000" value="40" required>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="subjectInitialHours">Hours already done</label>
+                                <input type="number" id="subjectInitialHours" min="0" max="10000" value="0" required>
+                                <small>Revision done before tracking started counts toward your goal.</small>
+                            </div>
+
+                        </div>
+
+                        <div class="form-field full-width">
+                            <label for="subjectExamDate">Exam date</label>
+                            <input type="date" id="subjectExamDate">
+                        </div>
+
+                        <div class="form-field full-width">
+                            <label for="subjectNotes">Notes</label>
+                            <textarea id="subjectNotes" rows="4" placeholder="Topics, syllabus link, weak areas..."></textarea>
+                        </div>
+
+                        <button type="submit" class="primary-button">
+                            + Add Subject
+                        </button>
+
+                    </form>
+
+                    <p id="message" class="form-message" aria-live="polite"></p>
+
+                </div>
+
+                <div class="content-card">
+
+                    <div class="card-heading">
+                        <h3>All subjects</h3>
+                        <span id="subjectsCount">0 subjects</span>
+                    </div>
+
+                    <div id="allSubjectsList" class="all-subjects-list">
+                        <p class="empty-message">No subjects added yet.</p>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <section class="page" id="history">
+
+                <div class="page-heading">
+                    <div>
+                        <h1>Study History</h1>
+                        <p>Review your saved study sessions.</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid two-stats">
+
+                    <div class="stat-card">
+                        <div class="stat-icon blue">◷</div>
+                        <div>
+                            <p>Total study time</p>
+                            <h2 id="totalStudyTime">0m</h2>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon purple">✓</div>
+                        <div>
+                            <p>Saved sessions</p>
+                            <h2 id="historySessionCount">0</h2>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="content-card">
+                    <div class="card-heading">
+                        <h3>Recent sessions</h3>
+                    </div>
+
+                    <div id="studyHistoryList">
+                        <p class="empty-message">Your saved sessions will appear here.</p>
+                    </div>
+                </div>
+
+            </section>
+
+
+            <section class="page" id="weekly">
+
+                <div class="page-heading">
+                    <div>
+                        <h1>Weekly Summary</h1>
+                        <p>Track your study progress and celebrate your weekly achievements.</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-icon blue">◷</div>
+                        <div>
+                            <p>Total study time</p>
+                            <h2 id="weeklyStudyTime">0m</h2>
+                            <small>Your focused time this week</small>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon purple">✓</div>
+                        <div>
+                            <p>Completed sessions</p>
+                            <h2 id="weeklySessionCount">0</h2>
+                            <small>Your saved study sessions</small>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon green">◴</div>
+                        <div>
+                            <p>Daily average</p>
+                            <h2 id="weeklyAverageTime">0m</h2>
+                            <small>Average study time per day</small>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon yellow">★</div>
+                        <div>
+                            <p>Best study day</p>
+                            <h2 id="weeklyBestDay">-</h2>
+                            <small id="weeklyBestDayTime">No study time yet</small>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="content-card weekly-goal-card">
+
+                    <div class="card-heading">
+                        <div>
+                            <h3>Weekly study goal</h3>
+                            <p>Try to reach 21 hours of focused study this week.</p>
+                        </div>
+
+                        <span class="goal-badge" id="weeklyGoalPercentage">0%</span>
+                    </div>
+
+                    <div class="goal-progress">
+                        <h2 id="weeklyGoalTime">0m</h2>
+                        <span>/ 21h</span>
+                    </div>
+
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="weeklyGoalProgressBar"></div>
+                    </div>
+
+                    <p class="goal-description" id="weeklyGoalDescription">
+                        Keep going! Every focused session brings you closer to your goal.
+                    </p>
+
+                </div>
+
+                <div class="content-card weekly-summary-chart-card">
+
+                    <div class="card-heading">
+                        <div>
+                            <h3>Study activity</h3>
+                            <p>Your daily study time from Monday to Sunday.</p>
+                        </div>
+
+                        <span>This week</span>
+                    </div>
+
+                    <div id="weeklyFullChart" class="weekly-chart"></div>
+
+                </div>
+
+                <div class="content-card weekly-breakdown-card">
+
+                    <div class="card-heading">
+                        <div>
+                            <h3>Subject breakdown</h3>
+                            <p>See how you divided your study time between subjects.</p>
+                        </div>
+                    </div>
+
+                    <div id="weeklySubjectList">
+                        <p class="empty-message">
+                            Your weekly subject summary will appear here.
+                        </p>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <section class="page" id="calendar">
+
+                <div class="page-heading">
+                    <div>
+                        <h1>Study Calendar</h1>
+                        <p>See your study activity and track your progress throughout the month.</p>
+                    </div>
+                    <span class="heading-badge">Your study journey</span>
+                </div>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-icon blue">◷</div>
+                        <div>
+                            <p>Monthly study time</p>
+                            <h2 id="calendarMonthlyTime">0m</h2>
+                            <small>Total focused time this month</small>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon purple">✓</div>
+                        <div>
+                            <p>Monthly sessions</p>
+                            <h2 id="calendarMonthlySessions">0</h2>
+                            <small>Saved sessions this month</small>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon green">▦</div>
+                        <div>
+                            <p>Active study days</p>
+                            <h2 id="calendarActiveDays">0</h2>
+                            <small>Days with study activity</small>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon yellow">★</div>
+                        <div>
+                            <p>Daily average</p>
+                            <h2 id="calendarDailyAverage">0m</h2>
+                            <small>Average study time per day</small>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="calendar-layout">
+
+                    <div class="content-card calendar-card">
+
+                        <div class="calendar-header">
+                            <div>
+                                <h3 id="calendarMonthTitle">Month Year</h3>
+                                <p>Choose a date to view your study activity.</p>
+                            </div>
+
+                            <div class="calendar-navigation">
+                                <button type="button" id="previousMonthButton" class="calendar-nav-button" aria-label="Previous month">
+                                    ‹
+                                </button>
+
+                                <button type="button" id="nextMonthButton" class="calendar-nav-button" aria-label="Next month">
+                                    ›
+                                </button>
+
+                                <button type="button" id="todayCalendarButton" class="calendar-today-button">
+                                    Today
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="calendar-weekdays">
+                            <span>Mon</span>
+                            <span>Tue</span>
+                            <span>Wed</span>
+                            <span>Thu</span>
+                            <span>Fri</span>
+                            <span>Sat</span>
+                            <span>Sun</span>
+                        </div>
+
+                        <div id="calendarDays" class="calendar-days"></div>
+
+                        <div class="calendar-legend">
+                            <span>Study activity:</span>
+
+                            <span class="legend-item">
+                                <i class="legend-dot level-0"></i> None
+                            </span>
+
+                            <span class="legend-item">
+                                <i class="legend-dot level-1"></i> Low
+                            </span>
+
+                            <span class="legend-item">
+                                <i class="legend-dot level-2"></i> Medium
+                            </span>
+
+                            <span class="legend-item">
+                                <i class="legend-dot level-3"></i> High
+                            </span>
+                        </div>
+
+                    </div>
+
+                    <div class="content-card selected-day-card">
+
+                        <div class="selected-day-heading">
+                            <div>
+                                <p>SELECTED DAY</p>
+                                <h3 id="selectedCalendarDate">Choose a date</h3>
+                            </div>
+                            <span class="selected-day-icon">▦</span>
+                        </div>
+
+                        <div class="selected-day-stat">
+                            <span>Total study time</span>
+                            <strong id="selectedDayStudyTime">0m</strong>
+                        </div>
+
+                        <div class="selected-day-stat">
+                            <span>Sessions completed</span>
+                            <strong id="selectedDaySessionCount">0</strong>
+                        </div>
+
+                        <div class="selected-day-activity">
+                            <h4>Study activity</h4>
+
+                            <div id="selectedDaySessions">
+                                <p class="empty-message">
+                                    Select a date to see your study sessions.
+                                </p>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <section class="page" id="settings">
+
+                <div class="page-heading">
+                    <div>
+                        <h1>Settings</h1>
+                        <p>Customize your StudySpace experience.</p>
+                    </div>
+                </div>
+
+                <div class="content-card settings-card">
+
+                    <div class="settings-heading">
+                        <div class="settings-icon">◐</div>
+                        <div>
+                            <h3>Appearance</h3>
+                            <p>Choose how StudySpace looks on your screen.</p>
+                        </div>
+                    </div>
+
+                    <div class="theme-options">
+
+                        <button type="button" class="theme-option active" id="lightModeButton">
+                            <span class="theme-preview light-preview">☀</span>
+
+                            <span class="theme-option-text">
+                                <strong>Light Mode</strong>
+                                <small>Bright and clean appearance</small>
+                            </span>
+
+                            <span class="theme-check" id="lightCheck">✓</span>
+                        </button>
+
+                        <button type="button" class="theme-option" id="darkModeButton">
+                            <span class="theme-preview dark-preview">☾</span>
+
+                            <span class="theme-option-text">
+                                <strong>Dark Mode</strong>
+                                <small>Comfortable dark appearance</small>
+                            </span>
+
+                            <span class="theme-check" id="darkCheck"></span>
+                        </button>
+
+                    </div>
+
+                    <p class="settings-message" id="themeMessage">
+                        Light mode is currently selected.
+                    </p>
+
+                </div>
+
+
+                <div class="content-card settings-card">
+
+                    <div class="settings-heading">
+                        <div class="settings-icon">▧</div>
+                        <div>
+                            <h3>Background</h3>
+                            <p>Personalize your workspace with a background you like.</p>
+                        </div>
+                    </div>
+
+                    <div class="background-options">
+
+                        <button type="button" class="background-option active" data-background="default">
+                            <span class="background-preview background-default-preview"></span>
+
+                            <span class="background-option-text">
+                                <strong>Default</strong>
+                                <small>Clean and simple</small>
+                            </span>
+
+                            <span class="background-check"></span>
+                        </button>
+
+                        <button type="button" class="background-option" data-background="nature">
+                            <span class="background-preview background-nature-preview"></span>
+
+                            <span class="background-option-text">
+                                <strong>Nature</strong>
+                                <small>Calm green atmosphere</small>
+                            </span>
+
+                            <span class="background-check"></span>
+                        </button>
+
+                        <button type="button" class="background-option" data-background="space">
+                            <span class="background-preview background-space-preview"></span>
+
+                            <span class="background-option-text">
+                                <strong>Space</strong>
+                                <small>Explore the universe</small>
+                            </span>
+
+                            <span class="background-check"></span>
+                        </button>
+
+                        <button type="button" class="background-option" data-background="ocean">
+                            <span class="background-preview background-ocean-preview"></span>
+
+                            <span class="background-option-text">
+                                <strong>Ocean</strong>
+                                <small>Peaceful blue atmosphere</small>
+                            </span>
+
+                            <span class="background-check"></span>
+                        </button>
+
+                    </div>
+
+                    <div class="custom-background-section">
+
+                        <h4>Use your own background</h4>
+                        <p>Upload an image from your device.</p>
+
+                        <label for="customBackgroundInput" class="upload-background-button">
+                            ↑ Upload Background Image
+                        </label>
+
+                        <input
+                            type="file"
+                            id="customBackgroundInput"
+                            accept="image/*"
+                            hidden
+                        >
+
+                        <button type="button" id="removeCustomBackgroundButton" class="secondary-button">
+                            Reset Background
+                        </button>
+
+                    </div>
+
+                    <p class="settings-message" id="backgroundMessage">
+                        Default background is currently selected.
+                    </p>
+
+                </div>
+
+
+                <div class="content-card settings-card">
+
+                    <div class="settings-heading">
+                        <div class="settings-icon">ℹ</div>
+                        <div>
+                            <h3>About StudySpace</h3>
+                            <p>Your personal study session tracker.</p>
+                        </div>
+                    </div>
+
+                    <p class="about-text">
+                        StudySpace helps students organize their subjects,
+                        track study sessions, and monitor their weekly progress.
+                    </p>
+
+                    <small class="version-text">StudySpace Version 1.0</small>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script type="module" src="script.js"></script>
+
+</body>
+</html>
