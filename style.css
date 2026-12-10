@@ -2563,3 +2563,14 @@ body.ambient-playing #timer.active #startButton:not(:disabled){animation:ambient
 /* Only the sound waves change with the music source. */
 body[data-music-source="spotify"] .ambient-wave i{background:#1DB954}
 body[data-music-source="youtube"] .ambient-wave i{background:#FF0000}
+
+/* Source-colored outer glow; preserve existing timer text and floating motion. */
+body{--music-glow-rgb:232,196,154}
+body[data-music-source="spotify"]{--music-glow-rgb:29,185,84}
+body[data-music-source="youtube"]{--music-glow-rgb:255,0,0}
+body.ambient-playing #focusSoundToggle,body.ambient-playing #timer.active .timer-card{border-color:rgba(var(--music-glow-rgb),.7);box-shadow:0 0 18px rgba(var(--music-glow-rgb),.25)}
+body.ambient-playing #focusSoundToggle{animation:music-edge-glow 5s ease-in-out infinite}
+body.ambient-playing #timer.active .timer-card{animation:ambient-float 7s ease-in-out infinite,music-edge-glow 5s ease-in-out infinite}
+@keyframes music-edge-glow{0%,100%{box-shadow:0 0 9px rgba(var(--music-glow-rgb),.18)}50%{box-shadow:0 0 26px rgba(var(--music-glow-rgb),.42)}}
+@media(max-width:760px){body.ambient-playing #timer.active .timer-card{animation-name:ambient-float-mobile,music-edge-glow}}
+@media(prefers-reduced-motion:reduce){body.ambient-playing #focusSoundToggle,body.ambient-playing #timer.active .timer-card{animation:none!important}}
