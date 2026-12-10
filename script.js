@@ -220,8 +220,14 @@ registerForm.addEventListener('submit', async event => {
     try {
         const name=registerName.value.trim(), email=registerEmail.value.trim(), password=registerPassword.value;
         if(!name || password.length<6 || password!==getElement('confirmPassword').value) throw new Error('Enter your name and matching passwords of at least 6 characters.');
-        const data=checked(await db.auth.signUp({email,password,options:{data:{full_name:name}}}));
-        if(data.session) await enter(data.user); else showAuthMessage('Check your email to confirm your account, then sign in.');
+const data = checked(await db.auth.signUp({
+    email,
+    password,
+    options: {
+        data: { full_name: name },
+        emailRedirectTo: new URL('index.html', location.href).href
+    }
+}));        if(data.session) await enter(data.user); else showAuthMessage('Check your email to confirm your account, then sign in.');
     } catch(e){showAuthMessage(e.message);} finally{busy=false;}
 });
 loginForm.addEventListener('submit', async event => {
