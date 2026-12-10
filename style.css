@@ -2552,3 +2552,10 @@ body.ambient-playing #timer.active #startButton:not(:disabled){animation:ambient
 .lounge-frame{display:block;width:100%;border:0;border-radius:12px}.lounge-frame.spotify{height:352px}.lounge-frame.youtube{aspect-ratio:16/9;min-height:200px}
 #loungePlayer:empty{display:none}#loungeStatus{color:var(--muted);overflow-wrap:anywhere}.lounge-motion input{accent-color:#c38e52}
 @media(max-width:760px){#focusSoundPanel{width:min(350px,100%);max-height:65dvh}.lounge-frame.spotify{height:352px}}
+
+/* Music Lounge control polish */
+#focusSoundPanel .focus-sound-heading > div {min-width:0;display:grid;gap:4px}
+#focusSoundPanel .focus-sound-heading small {margin:0;line-height:1.4}
+#focusSoundTrack {width:100%;min-width:0;box-sizing:border-box}
+#focusSoundPanel .lounge-tabs button {cursor:pointer;min-height:40px}
+#focusSoundPanel .lounge-content {gap:10px}
