@@ -6,3 +6,5 @@
 Old local accounts and records are not automatically migrated. Keep the old browser data and original ZIP; do not clear storage. Existing local passwords were stored in plaintext; use a new password for Supabase. Tasks table is reserved for future UI. Custom wallpaper and sidebar preferences remain local. Internet is required for Supabase and CDN. No live database/browser tests were performed.
 
 Password recovery: In Supabase Authentication > URL Configuration, add the exact Live Server page URL with ?reset=1 to Redirect URLs (for example http://127.0.0.1:5500/index.html?reset=1). Add the equivalent deployed URL when hosting. Test Forgot password, email link, new password, and sign-in. No additional SQL needed.
+
+Calendar planner: run calendar-upgrade.sql in Supabase SQL Editor before testing tasks. Existing subject exam dates appear automatically.

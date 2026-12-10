@@ -145,7 +145,7 @@
 <div class="timer-settings">
 <div class="setting-group">
 <label for="timerPreset">Timer type</label>
-<select id="timerPreset">
+<select id="timerPreset" class="focus-native-preset">
 <option value="countup">Count up (no limit)</option>
 <option selected="" value="25">25 minutes</option>
 <option value="50">50 minutes</option>
@@ -153,16 +153,18 @@
 <option value="120">2 hours</option>
 <option value="custom">Custom duration</option>
 </select>
+<div class="focus-presets" role="group" aria-label="Timer presets" hidden>
+<button type="button" data-focus-preset="25" aria-pressed="false">25 min</button>
+<button type="button" data-focus-preset="50" aria-pressed="false">50 min</button>
+<button type="button" data-focus-preset="60" aria-pressed="false">1 hour</button>
+<button type="button" data-focus-preset="120" aria-pressed="false">2 hours</button>
+<button type="button" data-focus-preset="custom" aria-pressed="false">Custom</button>
+<button type="button" data-focus-preset="countup" aria-pressed="false">Stopwatch</button>
+</div>
 </div>
 <div class="setting-group custom-duration" hidden="" id="customDurationGroup">
 <div class="duration-fields"><div><label for="customMinutes">Minutes</label><input id="customMinutes" max="600" min="0" step="1" type="number" placeholder="0" value="0"/></div><div><label for="customSeconds">Seconds</label><input id="customSeconds" max="59" min="0" step="1" type="number" placeholder="0" value="0"/></div></div>
 </div>
-</div>
-<div class="timer-subject">
-<div class="subject-label-row"><label for="timerSubject">Select subject</label><button type="button" id="quickSubject">+ Add subject</button></div>
-<select id="timerSubject">
-<option value="">Choose a subject</option>
-</select>
 </div>
 <div class="timer-display-container">
 <div class="timer-circle" id="timerCircle">
@@ -175,6 +177,12 @@
 <p id="timerStatus">READY TO FOCUS</p>
 </div>
 </div>
+</div>
+<div class="timer-subject">
+<div class="subject-label-row"><label for="timerSubject">Select subject</label><button type="button" id="quickSubject">+ Add subject</button></div>
+<select id="timerSubject">
+<option value="">Choose a subject</option>
+</select>
 </div>
 <div class="timer-controls">
 <button class="start-button" id="startButton">Start timer</button>
@@ -198,9 +206,11 @@
 <p>Manage your subjects, goals, exam dates, and study progress.</p>
 </div>
 </div>
-<div class="content-card">
-<h3>Add a new subject</h3>
-<form class="subject-form" id="subjectForm">
+<div class="content-card subject-library">
+<div class="subject-toolbar"><div><h3>All subjects</h3><span id="subjectsCount">0 subjects</span></div><button class="primary-button" id="openSubject" type="button">+ Add subject</button></div>
+<div class="subject-filters"><input id="subjectSearch" type="search" placeholder="Search subjects" aria-label="Search subjects"><select id="subjectSort" aria-label="Sort subjects"><option value="name">Name A–Z</option><option value="exam">Upcoming exams</option><option value="progress">Most progress</option></select></div>
+<div class="all-subjects-list" id="allSubjectsList"></div></div>
+<dialog id="subjectDialog" aria-labelledby="subjectDialogTitle"><div class="subject-toolbar"><h3 id="subjectDialogTitle">Add a new subject</h3><button id="closeSubject" type="button" aria-label="Close">×</button></div><form class="subject-form" id="subjectForm">
 <div class="form-field full-width">
 <label for="subjectName">Name</label>
 <input id="subjectName" placeholder="e.g. Java Programming" required="" type="text"/>
@@ -224,21 +234,10 @@
 <label for="subjectNotes">Notes</label>
 <textarea id="subjectNotes" placeholder="Topics, syllabus link, weak areas..." rows="4"></textarea>
 </div>
-<button class="primary-button" type="submit">
+<div class="form-field"><label for="subjectColor">Subject color</label><input type="color" id="subjectColor" value="#60a5fa"/></div><button id="subjectSubmit" class="primary-button" type="submit">
                             + Add Subject
                         </button>
-</form>
-<p aria-live="polite" class="form-message" id="message"></p>
-</div>
-<div class="content-card">
-<div class="card-heading">
-<h3>All subjects</h3>
-<span id="subjectsCount">0 subjects</span>
-</div>
-<div class="all-subjects-list" id="allSubjectsList">
-<p class="empty-message">No subjects added yet.</p>
-</div>
-</div>
+</form><p aria-live="polite" class="form-message" id="message"></p></dialog>
 </section>
 <section class="page" id="history">
 <div class="page-heading">
@@ -263,12 +262,13 @@
 </div>
 </div>
 </div>
-<div class="content-card">
+<div class="content-card history-library">
 <div class="card-heading">
-<h3>Sessions by date</h3>
+<h3>Sessions by date</h3><div class="history-filters">
 <select id="historyRange" aria-label="Filter history by date"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option></select>
 <input id="historySearch" type="search" aria-label="Search study history" placeholder="Search subjects…">
-</div>
+</div></div>
+<p id="historyResultCount" class="history-result" aria-live="polite"></p>
 <div id="studyHistoryList">
 <p class="empty-message">Your saved sessions will appear here.</p>
 </div>
@@ -277,12 +277,12 @@
 <section class="page" id="weekly">
 <div class="page-heading">
 <div class="page-heading-copy">
-<h1>Weekly Summary</h1>
-<p>Track your study progress and celebrate your weekly achievements.</p>
+<h1>Study Statistics</h1>
+<p>Track your progress and study habits.</p>
 </div>
 </div><div class="stats-grid">
 <div class="stat-card">
-<div class="stat-icon blue"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+<div class="stat-icon blue"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></div>
 <div>
 <p>Today's focus</p>
 <h2 id="todayFocus">0m</h2>
@@ -290,7 +290,7 @@
 </div>
 </div>
 <div class="stat-card">
-<div class="stat-icon purple"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8 12 3 3 5-6"/></svg></div>
+<div class="stat-icon purple"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><rect height="16" rx="4" width="16" x="4" y="4"></rect><path d="m8 12 3 3 5-6"></path></svg></div>
 <div>
 <p>Sessions saved</p>
 <h2 id="completedSessions">0</h2>
@@ -298,7 +298,7 @@
 </div>
 </div>
 <div class="stat-card">
-<div class="stat-icon yellow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 3 2 3 2 3 2-3 1-5 1-8Z"/></svg></div>
+<div class="stat-icon yellow"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M12 3c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 3 2 3 2 3 2-3 1-5 1-8Z"></path></svg></div>
 <div>
 <p>Current streak</p>
 <h2 id="currentStreak">0 days</h2>
@@ -306,14 +306,14 @@
 </div>
 </div>
 <div class="stat-card">
-<div class="stat-icon green"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 15v-4m5 4V5m5 10V8"/></svg></div>
+<div class="stat-icon green"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M4 19h16M7 15v-4m5 4V5m5 10V8"></path></svg></div>
 <div>
 <p>This week</p>
 <h2 id="weeklyFocusStat">0m</h2>
 <small>Your weekly study time</small>
 </div>
 </div>
-</div><div class="goal-card">
+</div><div class="stats-goals"><div class="goal-card">
 <div class="card-heading">
 <h3>Today's goal</h3>
 <span class="goal-badge" id="goalPercentage">0%</span>
@@ -328,59 +328,9 @@
 <p class="goal-description">
                             Your daily goal is 3 hours of focused study.
                         </p>
-<div class="goal-divider"></div>
-<div class="reminder-box">
-<h4>A little reminder</h4>
-<p>Put your phone out of reach. Give your mind a little room to think.</p>
-</div>
-</div><div class="weekly-card">
-<div class="card-heading">
-<div>
-<h3>Weekly focus</h3>
-<p>Your study progress this week.</p>
-</div>
-<span>This week</span>
-</div>
-<div class="weekly-total">
-<h2 id="weeklyPreviewTime">0m</h2>
-</div>
-<div class="weekly-chart" id="weeklyPreviewChart"></div>
-</div>
-<div class="stats-grid">
-<div class="stat-card">
-<div class="stat-icon blue"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-<div>
-<p>Total study time</p>
-<h2 id="weeklyStudyTime">0m</h2>
-<small>Your focused time this week</small>
-</div>
-</div>
-<div class="stat-card">
-<div class="stat-icon purple"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8 12 3 3 5-6"/></svg></div>
-<div>
-<p>Completed sessions</p>
-<h2 id="weeklySessionCount">0</h2>
-<small>Your saved study sessions</small>
-</div>
-</div>
-<div class="stat-card">
-<div class="stat-icon green"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-<div>
-<p>Daily average</p>
-<h2 id="weeklyAverageTime">0m</h2>
-<small>Average study time per day</small>
-</div>
-</div>
-<div class="stat-card">
-<div class="stat-icon yellow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg></div>
-<div>
-<p>Best study day</p>
-<h2 id="weeklyBestDay">-</h2>
-<small id="weeklyBestDayTime">No study time yet</small>
-</div>
-</div>
-</div>
-<div class="content-card weekly-goal-card">
+
+
+</div><div class="content-card weekly-goal-card">
 <div class="card-heading">
 <div>
 <h3>Weekly study goal</h3>
@@ -398,8 +348,36 @@
 <p class="goal-description" id="weeklyGoalDescription">
                         Keep going! Every focused session brings you closer to your goal.
                     </p>
+</div></div>
+<div class="stats-grid stats-secondary">
+
+<div class="stat-card">
+<div class="stat-icon purple"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><rect height="16" rx="4" width="16" x="4" y="4"></rect><path d="m8 12 3 3 5-6"></path></svg></div>
+<div>
+<p>Weekly sessions</p>
+<h2 id="weeklySessionCount">0</h2>
+<small>Saved sessions this week</small>
 </div>
-<div class="content-card weekly-summary-chart-card">
+</div>
+<div class="stat-card">
+<div class="stat-icon green"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></div>
+<div>
+<p>Daily average</p>
+<h2 id="weeklyAverageTime">0m</h2>
+<small>Average study time per day</small>
+</div>
+</div>
+<div class="stat-card">
+<div class="stat-icon yellow"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"></path></svg></div>
+<div>
+<p>Best study day</p>
+<h2 id="weeklyBestDay">-</h2>
+<small id="weeklyBestDayTime">No study time yet</small>
+</div>
+</div>
+</div>
+
+<div class="stats-details"><div class="content-card weekly-summary-chart-card">
 <div class="card-heading">
 <div>
 <h3>Study activity</h3>
@@ -408,8 +386,7 @@
 <span>This week</span>
 </div>
 <div class="weekly-chart" id="weeklyFullChart"></div>
-</div>
-<div class="content-card weekly-breakdown-card">
+</div><div class="content-card weekly-breakdown-card">
 <div class="card-heading">
 <div>
 <h3>Subject breakdown</h3>
@@ -421,13 +398,14 @@
                             Your weekly subject summary will appear here.
                         </p>
 </div>
-</div>
+</div></div>
+
 </section>
 <section class="page" id="calendar">
 <div class="page-heading">
 <div class="page-heading-copy">
 <h1>Study Calendar</h1>
-<p>See your study activity and track your progress throughout the month.</p>
+<p>Plan your studies and track your progress.</p>
 </div>
 <span class="heading-badge">Your study journey</span>
 </div>
@@ -451,17 +429,17 @@
 <div class="stat-card">
 <div class="stat-icon green"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/></svg></div>
 <div>
-<p>Active study days</p>
-<h2 id="calendarActiveDays">0</h2>
-<small>Days with study activity</small>
+<p>Upcoming exams</p>
+<h2 id="calendarExamCount">0</h2>
+<small>Exams from your subjects</small>
 </div>
 </div>
 <div class="stat-card">
 <div class="stat-icon yellow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg></div>
 <div>
-<p>Daily average</p>
-<h2 id="calendarDailyAverage">0m</h2>
-<small>Average study time per day</small>
+<p>Pending tasks</p>
+<h2 id="calendarTaskCount">0m</h2>
+<small>Unfinished study tasks</small>
 </div>
 </div>
 </div>
@@ -470,7 +448,7 @@
 <div class="calendar-header">
 <div>
 <h3 id="calendarMonthTitle">Month Year</h3>
-<p>Choose a date to view your study activity.</p>
+<p>Choose a date to view activity and deadlines.</p>
 </div>
 <div class="calendar-navigation">
 <button aria-label="Previous month" class="calendar-nav-button" id="previousMonthButton" type="button">
@@ -508,6 +486,7 @@
 <span class="legend-item">
 <i class="legend-dot level-3"></i> High
                             </span>
+<span class="legend-item"><i class="planner-dot exam"></i> Exam</span><span class="legend-item"><i class="planner-dot task"></i> Task</span>
 </div>
 </div>
 <div class="content-card selected-day-card">
@@ -526,6 +505,7 @@
 <span>Sessions completed</span>
 <strong id="selectedDaySessionCount">0</strong>
 </div>
+<div class="planner-toolbar"><h4>Day planner</h4><button type="button" id="addDayTask" class="primary-button">+ Add task</button></div><div id="dayPlanner"></div>
 <div class="selected-day-activity">
 <h4>Study activity</h4>
 <div id="selectedDaySessions">
@@ -536,6 +516,8 @@
 </div>
 </div>
 </div>
+<div class="content-card planner-upcoming"><div class="planner-toolbar"><h3>Upcoming events</h3></div><p id="plannerStatus" role="status"></p><div id="upcomingPlanner"></div></div>
+<dialog id="plannerDialog" aria-labelledby="plannerTitle"><div class="planner-toolbar"><h3 id="plannerTitle">Add task</h3><button type="button" id="closePlanner" aria-label="Close">×</button></div><form id="plannerForm" class="subject-form"><label for="plannerName">Title</label><input id="plannerName" maxlength="150" required><label for="plannerType">Category</label><select id="plannerType"><option value="task">Study task</option><option value="assignment">Assignment</option></select><label for="plannerSubject">Subject (optional)</label><select id="plannerSubject"></select><label for="plannerDate">Due date</label><input type="date" id="plannerDate" required><label for="plannerNotes">Notes</label><textarea id="plannerNotes" maxlength="2000"></textarea><button class="primary-button" type="submit">Save task</button></form></dialog>
 </section>
 <section class="page" id="settings">
 <div class="page-heading">
@@ -544,11 +526,10 @@
 <p>Customize your StudySpace experience.</p>
 </div>
 </div>
-<div class="content-card settings-card">
+<div class="settings-grid"><div class="content-card settings-card">
 <div class="settings-heading"><div class="settings-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></div><div><h3>Study Goals</h3><p>Choose your own daily and weekly targets. You can change them anytime.</p></div></div>
 <form id="studyGoalsForm" class="study-goals-form">
-<div class="goal-input-grid"><div><label for="dailyGoalMinutes">Daily goal (minutes)</label><input id="dailyGoalMinutes" type="number" min="1" max="1440" step="1" value="180" required></div><div><label for="weeklyGoalMinutes">Weekly goal (minutes)</label><input id="weeklyGoalMinutes" type="number" min="1" max="10080" step="1" value="1260" required></div></div>
-<button class="primary-button" type="submit">Save goals</button><p class="settings-message" id="studyGoalsMessage" role="status"></p>
+<div class="goal-input-grid"><fieldset><legend>Daily goal</legend><div class="goal-time-pair"><label>Hours<input id="dailyGoalHours" type="number" min="0" max="24" step="1" value="3" required></label><label>Minutes<input id="dailyGoalMinutes" type="number" min="0" max="59" step="1" value="0" required></label></div></fieldset><fieldset><legend>Weekly goal</legend><div class="goal-time-pair"><label>Hours<input id="weeklyGoalHours" type="number" min="0" max="168" step="1" value="21" required></label><label>Minutes<input id="weeklyGoalMinutes" type="number" min="0" max="59" step="1" value="0" required></label></div></fieldset></div><button class="primary-button" type="submit">Save goals</button><p class="settings-message" id="studyGoalsMessage" role="status"></p>
 </form></div>
 <div class="content-card settings-card">
 <div class="settings-heading">
@@ -580,7 +561,7 @@
                         Dark mode is currently selected.
                     </p>
 </div>
-<div class="content-card settings-card">
+<div class="content-card settings-card settings-wide">
 <div class="settings-heading">
 <div class="settings-icon">▧</div>
 <div>
@@ -621,6 +602,7 @@
                         Default background is currently selected.
                     </p>
 </div>
+<div class="content-card settings-card"><div class="settings-heading"><div class="settings-icon">♫</div><div><h3>Timer preferences</h3><p>Customize your countdown.</p></div></div><label class="sound-option"><span><strong>Completion sound</strong><small>Play a sound when the countdown ends.</small></span><input id="completionSound" type="checkbox" checked></label><p class="settings-message" id="soundMessage" role="status"></p></div>
 <div class="content-card settings-card">
 <div class="settings-heading">
 <div class="settings-icon">ℹ</div>
@@ -635,7 +617,7 @@
                     </p>
 <small class="version-text">StudySpace Version 1.0</small>
 </div>
-</section>
+</div></section>
 </div>
 </main>
 </div>

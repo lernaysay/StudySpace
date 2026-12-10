@@ -1,3 +1,5 @@
+let completionSoundEnabled = true;
+let completionAudio;
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const recoveryLink = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
 const recoveryMarker = new URLSearchParams(location.search).get('reset') === '1';
@@ -13,6 +15,7 @@ function uuid() { return crypto.randomUUID(); }
 let currentUser = null;
 let subjects = [];
 let studySessions = [];
+let plannerTasks = [], plannerReady = false, plannerBusy = false, plannerEdit = null;
 let studyGoals = { daily: 180, weekly: 1260 };
 function validGoal(value, max) { return Number.isInteger(value) && value >= 1 && value <= max; }
 
@@ -85,9 +88,15 @@ async function loadUserData(user) {
         db.from('study_sessions').select('*').eq('user_id',user.uid),
         db.from('user_settings').select('*').eq('user_id',user.uid).maybeSingle()
     ]);
-    subjects = checked(a).map(x=>normalizeSubject({id:x.id,name:x.name,goalHours:x.goal_hours,initialHours:x.initial_hours,examDate:x.exam_date,notes:x.notes}));
-    studySessions = checked(b).map(x=>({id:x.id,subjectId:x.subject_id,subjectName:x.subject_name,startTime:x.started_at,endTime:x.studied_at,durationMs:x.duration_seconds*1000}));
+    subjects = checked(a).map(x=>normalizeSubject({id:x.id,name:x.name,goalHours:x.goal_hours,initialHours:x.initial_hours,examDate:x.exam_date,notes:x.notes,color:x.color}));
+    studySessions = checked(b).map(x=>({id:x.id,subjectId:x.subject_id,subjectName:x.subject_name,sessionType:x.session_type,startTime:x.started_at,endTime:x.studied_at,durationMs:x.duration_seconds*1000}));
+    const tasks = await db.from('study_tasks').select('*').eq('user_id',user.uid);
+    plannerReady = !tasks.error && (tasks.data.length === 0 || Object.hasOwn(tasks.data[0], 'category'));
+    if (!tasks.error && tasks.data.length === 0) { const probe = await db.from('study_tasks').select('category,subject_id').limit(1); plannerReady = !probe.error; }
+    plannerTasks = plannerReady ? tasks.data : [];
     const settings=checked(c);
+    completionSoundEnabled = settings?.sound_enabled ?? true;
+    getElement("completionSound").checked = completionSoundEnabled;
     studyGoals={daily:settings?.daily_goal ?? 180,weekly:settings?.weekly_goal ?? 1260};
     localStorage.setItem('studySpaceThemeV5',settings?.theme ?? 'dark');
     localStorage.setItem('studySpaceBackground',settings?.wallpaper === 'morning' ? 'nature':'space');
@@ -95,7 +104,7 @@ async function loadUserData(user) {
 }
 async function saveSettings() {
     if (!currentUser) return;
-    checked(await db.from('user_settings').upsert({user_id:currentUser.uid,daily_goal:studyGoals.daily,weekly_goal:studyGoals.weekly,theme:localStorage.getItem('studySpaceThemeV5') || 'dark',wallpaper:localStorage.getItem('studySpaceBackground')==='nature'?'morning':'midnight'}));
+    checked(await db.from('user_settings').upsert({user_id:currentUser.uid,daily_goal:studyGoals.daily,weekly_goal:studyGoals.weekly,sound_enabled:completionSoundEnabled,theme:localStorage.getItem('studySpaceThemeV5') || 'dark',wallpaper:localStorage.getItem('studySpaceBackground')==='nature'?'morning':'midnight'}));
 }
 async function enter(user) {
     const name=user.user_metadata?.full_name || 'Student';
@@ -106,8 +115,10 @@ async function showApp(user) {
     await loadUserData(user);
     currentUser = user;
     if (studySpaceInitialized) { initializeTheme(); initializeBackground(); }
-    getElement("dailyGoalMinutes").value = studyGoals.daily;
-    getElement("weeklyGoalMinutes").value = studyGoals.weekly;
+    for (const key of ["daily", "weekly"]) {
+        getElement(key+"GoalHours").value = Math.floor(studyGoals[key]/60);
+        getElement(key+"GoalMinutes").value = studyGoals[key]%60;
+    }
     setText("studyGoalsMessage", "");
 
     if (authScreen) authScreen.hidden = true;
@@ -134,6 +145,8 @@ async function showApp(user) {
 
 function showLoginScreen() {
     currentUser = null;
+    plannerTasks = []; plannerReady = false;
+    getElement("plannerDialog").close();
     subjects = [];
     studySessions = [];
 
@@ -246,7 +259,8 @@ function normalizeSubject(subject) {
             : 40,
         initialHours: Math.max(Number(subject.initialHours) || 0, 0),
         examDate: subject.examDate || "",
-        notes: subject.notes || ""
+        notes: subject.notes || "",
+        color: /^#[0-9a-f]{6}$/i.test(subject.color || "") ? subject.color : "#60a5fa"
     };
 }
 
@@ -450,12 +464,13 @@ function showPage(pageId) {
         timer: "Study Timer",
         subjects: "My Subjects",
         history: "Study History",
-        weekly: "Weekly Summary",
+        weekly: "Study Statistics",
         calendar: "Calendar",
         settings: "Settings"
     };
 
     setText("currentPageName", names[pageId] || "StudySpace");
+    window.scrollTo(0, 0);
 
     if (pageId === "calendar") {
         displayCalendar();
@@ -534,7 +549,11 @@ function displaySubjects() {
             '<p class="empty-message">No subjects added yet.</p>';
     }
 
-    subjects.forEach(subject => {
+    const query = getElement("subjectSearch").value.trim().toLowerCase();
+    const sort = getElement("subjectSort").value;
+    const visible = subjects.filter(x => x.name.toLowerCase().includes(query)).sort((a,b) => sort === "exam" ? (a.examDate || "9999").localeCompare(b.examDate || "9999") : sort === "progress" ? getSubjectStudyTime(b.id)/b.goalHours-getSubjectStudyTime(a.id)/a.goalHours : a.name.localeCompare(b.name));
+    if (!visible.length && subjects.length) allSubjectsList.textContent = "No matching subjects.";
+    visible.forEach(subject => {
         const studyTime = getSubjectStudyTime(subject.id);
         const goalTime = subject.goalHours * 3600000;
 
@@ -546,6 +565,7 @@ function displaySubjects() {
 
         const item = document.createElement("div");
         item.className = "subject-item";
+        item.style.setProperty("--subject-accent", subject.color || "#60a5fa");
 
         const details = document.createElement("div");
         details.className = "subject-details";
@@ -579,7 +599,8 @@ function displaySubjects() {
 
         const progressFill = document.createElement("div");
         progressFill.className = "subject-progress-fill";
-        progressFill.style.width = `${percentage}%`;
+        progressFill.style.width = `${Math.min(studyTime / goalTime * 100, 100)}%`;
+        progressFill.style.background = subject.color || "#60a5fa";
         progressFill.classList.toggle("is-complete", percentage >= 100);
 
         progressBar.appendChild(progressFill);
@@ -608,7 +629,13 @@ function displaySubjects() {
             deleteSubject(subject.id);
         });
 
-        item.append(details, deleteButton);
+        const actions = document.createElement("div");
+        actions.className = "subject-actions";
+        const edit = document.createElement("button");
+        edit.type = "button"; edit.textContent = "Edit"; edit.className = "subject-edit";
+        edit.addEventListener("click", () => openSubjectDialog(subject));
+        actions.append(edit, deleteButton);
+        item.append(details, actions);
         allSubjectsList.appendChild(item);
 
 
@@ -620,13 +647,13 @@ function displaySubjects() {
     }
 }
 
-async function addSubject(name, goalHours, initialHours, examDate, notes) {
+async function addSubject(name, goalHours, initialHours, examDate, notes, color, editId) {
     const cleanName = name.trim();
 
     if (!cleanName) return "Please enter a subject name.";
 
     if (subjects.some(subject =>
-        subject.name.toLowerCase() === cleanName.toLowerCase()
+        subject.id !== editId && subject.name.toLowerCase() === cleanName.toLowerCase()
     )) {
         return "This subject already exists.";
     }
@@ -648,7 +675,8 @@ async function addSubject(name, goalHours, initialHours, examDate, notes) {
     }
 
     const subject = {
-        id: uuid(),
+        id: editId || uuid(),
+        color,
         name: cleanName,
         goalHours,
         initialHours,
@@ -656,8 +684,17 @@ async function addSubject(name, goalHours, initialHours, examDate, notes) {
         notes: notes.trim()
     };
 
-    try { checked(await db.from('subjects').insert({id:subject.id,user_id:currentUser.uid,name:subject.name,goal_hours:goalHours,initial_hours:initialHours,exam_date:examDate||null,notes:subject.notes})); } catch(e){return e.message;}
-    subjects.push(subject);
+    try {
+        const payload = {name:subject.name,goal_hours:goalHours,initial_hours:initialHours,exam_date:examDate||null,notes:subject.notes,color};
+        if (editId) {
+            const rows = checked(await db.from('subjects').update(payload).eq('id',editId).eq('user_id',currentUser.uid).select('id'));
+            if (!rows.length) return "Subject could not be updated.";
+            subjects = subjects.map(x => x.id === editId ? subject : x);
+        } else {
+            checked(await db.from('subjects').insert({...payload,id:subject.id,user_id:currentUser.uid}));
+            subjects.push(subject);
+        }
+    } catch(e){return e.message;}
 
     displaySubjects();
     displayDashboard();
@@ -666,33 +703,41 @@ async function addSubject(name, goalHours, initialHours, examDate, notes) {
     return "";
 }
 
-if (subjectForm) {
-    subjectForm.addEventListener("submit", async event => {
-        event.preventDefault();
-
-        if(busy)return; busy=true;
-        const result = await addSubject(
-            subjectNameInput.value,
-            Number(subjectGoalInput.value),
-            Number(subjectInitialHoursInput.value),
-            subjectExamDateInput.value,
-            subjectNotesInput.value
-        );
-
-        busy=false;
-        if (message) {
-            message.textContent = result || "Subject added successfully.";
-        }
-
-        if (!result) {
-            subjectForm.reset();
-            subjectGoalInput.value = 40;
-            subjectInitialHoursInput.value = 0;
-        }
-    });
+let editingSubjectId = null;
+const subjectDialog = getElement("subjectDialog");
+function openSubjectDialog(subject = null) {
+    if (busy) return;
+    editingSubjectId = subject?.id || null;
+    subjectForm.reset();
+    subjectNameInput.value = subject?.name || "";
+    subjectGoalInput.value = subject?.goalHours ?? 40;
+    subjectInitialHoursInput.value = subject?.initialHours ?? 0;
+    subjectExamDateInput.value = subject?.examDate || "";
+    subjectNotesInput.value = subject?.notes || "";
+    getElement("subjectColor").value = subject?.color || "#60a5fa";
+    getElement("subjectDialogTitle").textContent = subject ? "Edit subject" : "Add a new subject";
+    getElement("subjectSubmit").textContent = subject ? "Save changes" : "Add subject";
+    message.textContent = "";
+    if (!subjectDialog.open) subjectDialog.showModal();
+    subjectNameInput.focus();
 }
-
-
+getElement("openSubject").addEventListener("click", () => openSubjectDialog());
+getElement("closeSubject").addEventListener("click", () => { if (!busy) subjectDialog.close(); });
+subjectDialog.addEventListener("cancel", e => { if (busy) e.preventDefault(); });
+getElement("subjectSearch").addEventListener("input", displaySubjects);
+getElement("subjectSort").addEventListener("change", displaySubjects);
+subjectForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy) return;
+    busy = true;
+    const submit = getElement("subjectSubmit"); submit.disabled = true;
+    try {
+        const result = await addSubject(subjectNameInput.value, Number(subjectGoalInput.value), Number(subjectInitialHoursInput.value), subjectExamDateInput.value, subjectNotesInput.value, getElement("subjectColor").value, editingSubjectId);
+        message.textContent = result;
+        if (!result) subjectDialog.close();
+    } catch(e) { message.textContent = e.message || "Could not save subject."; }
+    finally { busy = false; submit.disabled = false; }
+});
 
 async function deleteSubject(subjectId) {
     if (selectedSubject === subjectId && timerStatus !== "stopped") {
@@ -774,6 +819,21 @@ function updateTimerSettings() {
 if (timerPreset) {
     timerPreset.addEventListener("change", updateTimerSettings);
 }
+const focusPresets = document.querySelector('.focus-presets');
+if (focusPresets && timerPreset) {
+    focusPresets.hidden = false;
+    timerPreset.classList.add('focus-preset-enhanced');
+    focusPresets.querySelectorAll('button').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.focusPreset === timerPreset.value));
+        button.addEventListener('click', () => {
+            if (button.disabled || timerPreset.disabled) return;
+            timerPreset.value = button.dataset.focusPreset;
+            timerPreset.dispatchEvent(new Event('change'));
+            focusPresets.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        });
+    });
+}
+
 
 if (customMinutes) {
     customMinutes.addEventListener("input", updateTimerSettings);
@@ -845,6 +905,12 @@ function updateTimerDisplay() {
             timerStatus === "running" || timerStatus === "paused";
     }
 
+    document.querySelectorAll('[data-focus-preset]').forEach(button => {
+        button.disabled = timerPreset.disabled || timerStatus !== "stopped" || elapsedSeconds > 0;
+        button.setAttribute('aria-pressed', String(button.dataset.focusPreset === timerPreset.value));
+    });
+    if (startButton) startButton.textContent = timerStatus === "paused" ? "Resume focus" : "Start focus";
+
     if (customMinutes) {
         customSeconds.disabled = customMinutes.disabled =
             timerStatus === "running" || timerStatus === "paused";
@@ -879,6 +945,7 @@ function updateRunningTimer() {
             runStartedAt = null;
             timerStatus = "finished";
 
+            playCompletionSound();
             saveCurrentSession(true);
             updateTimerDisplay();
             return;
@@ -930,6 +997,7 @@ function startTimer() {
         sessionStartTime = new Date();
     }
 
+    if (completionSoundEnabled) prepareCompletionAudio();
     timerStatus = "running";
     elapsedAtStart = elapsedSeconds;
     runStartedAt = Date.now();
@@ -1002,6 +1070,7 @@ async function saveCurrentSession(automatic = false) {
         id: uuid(),
         subjectId: subject.id,
         subjectName: subject.name,
+        sessionType: timerType,
         startTime: startTime.toISOString(),
         endTime: endTime.toISOString(),
         durationMs: elapsedSeconds * 1000
@@ -1190,7 +1259,6 @@ function displayDashboard() {
     );
 
     setText("weeklyFocusStat", formatReadableTime(weeklyTotal));
-    setText("weeklyPreviewTime", formatReadableTime(weeklyTotal));
 
     const dailyGoal = studyGoals.daily * 60000;
     setText("dailyGoalTarget", `/ ${formatReadableTime(dailyGoal)}`);
@@ -1245,9 +1313,10 @@ function displayStudyHistory() {
         (a, b) => new Date(b.endTime) - new Date(a.endTime)
     );
 
+    setText("historyResultCount", `${sorted.length} of ${studySessions.length} sessions`);
     if (sorted.length === 0) {
         list.innerHTML =
-            query ? '<p class="empty-message">No matching sessions.</p>' : '<p class="empty-message">Your saved sessions will appear here.</p>';
+            (query || range !== "all") ? '<p class="empty-message">No matching sessions.</p>' : '<p class="empty-message">Your saved sessions will appear here.</p>';
         return;
     }
 
@@ -1262,7 +1331,7 @@ function displayStudyHistory() {
         const group = document.createElement("details");
         group.className = "history-day";
         group.dataset.date = key;
-        group.open = openDates.has(key) || Boolean(query);
+        group.open = openDates.has(key) || Boolean(query) || (openDates.size === 0 && key === groups.keys().next().value);
         const summary = document.createElement("summary");
         const heading = document.createElement("div");
         const name = document.createElement("strong");
@@ -1282,6 +1351,8 @@ function displayStudyHistory() {
         sessions.forEach(session => {
         const item = document.createElement("div");
         item.className = "history-item";
+        const color = subjects.find(s => s.id === session.subjectId)?.color;
+        item.style.setProperty("--history-accent", /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#60a5fa");
 
         const details = document.createElement("div");
 
@@ -1296,7 +1367,11 @@ function displayStudyHistory() {
             ? `${start && !Number.isNaN(start.getTime()) ? start.toLocaleTimeString() + " – " : ""}${sessionDate.toLocaleTimeString()}`
             : "Unknown date";
 
-        details.append(title, date);
+        const mode = document.createElement("small");
+        mode.className = "history-mode";
+        const type = String(session.sessionType || "");
+        mode.textContent = type === "countup" ? "Stopwatch" : type === "custom" ? "Custom countdown" : /^\d+$/.test(type) ? `${type} min countdown` : type === "countdown" ? "Countdown" : "Study session";
+        details.append(title, date, mode);
 
         const actions = document.createElement("div");
         actions.className = "history-actions";
@@ -1338,7 +1413,6 @@ function displayWeeklySummary() {
         0
     );
 
-    setText("weeklyStudyTime", formatReadableTime(total));
     setText("weeklySessionCount", weeklySessions.length);
     setText("weeklyAverageTime", formatReadableTime(total / 7));
 
@@ -1411,7 +1485,7 @@ function displayWeeklySubjects(weeklySessions, total) {
         return;
     }
 
-    const subjectTotals = {};
+    const subjectTotals = Object.create(null);
 
     weeklySessions.forEach(session => {
         const name = session.subjectName || "Unknown subject";
@@ -1449,6 +1523,8 @@ function displayWeeklySubjects(weeklySessions, total) {
             progressFill.className = "subject-progress-fill";
             progressFill.style.width = `${percentage}%`;
             progressFill.dataset.accent = String(index % 5);
+            const subject = subjects.find(s => s.name === name);
+            if (subject) progressFill.style.background = subject.color;
 
             progressBar.appendChild(progressFill);
             item.append(details, progressBar);
@@ -1458,7 +1534,6 @@ function displayWeeklySubjects(weeklySessions, total) {
 
 function displayWeeklyChart(weeklySessions) {
     const charts = [
-        getElement("weeklyPreviewChart"),
         getElement("weeklyFullChart")
     ];
 
@@ -1566,7 +1641,8 @@ function displayCalendar() {
 
     setText("calendarMonthlyTime", formatReadableTime(monthlyTotal));
     setText("calendarMonthlySessions", monthlySessions.length);
-    setText("calendarActiveDays", activeDayCount);
+    setText("calendarExamCount", subjects.filter(x=>x.examDate && x.examDate >= getLocalDateKey(new Date())).length);
+    setText("calendarTaskCount", plannerReady ? plannerTasks.filter(x=>!x.completed).length : "—");
 
     setText(
         "calendarDailyAverage",
@@ -1628,8 +1704,10 @@ function displayCalendar() {
             dayElement.appendChild(activity);
         }
 
-        dayElement.title =
-            `${date.toDateString()} - ${formatReadableTime(dailyTotal)}`;
+        const events = plannerEvents().filter(x=>x.date===dateKey);
+        if(events.length){ const dots=document.createElement('span'); dots.className='planner-dots'; for(const type of new Set(events.map(x=>x.type==='exam'?'exam':'task'))){const dot=document.createElement('i');dot.className='planner-dot '+type;dots.append(dot);} dayElement.append(dots); }
+        dayElement.title = `${date.toDateString()} - ${formatReadableTime(dailyTotal)} - ${events.length} events`;
+        dayElement.setAttribute('aria-label',dayElement.title);
 
         dayElement.addEventListener("click", () => {
             selectedCalendarDate = new Date(date);
@@ -1641,6 +1719,7 @@ function displayCalendar() {
     }
 
     displaySelectedCalendarDay();
+    renderPlanner();
 }
 
 function displaySelectedCalendarDay() {
@@ -1707,20 +1786,29 @@ function displaySelectedCalendarDay() {
     });
 }
 
+function plannerEvents(){return [...subjects.filter(x=>x.examDate).map(x=>({id:x.id,title:x.name+' exam',date:x.examDate,type:'exam',color:x.color})),...plannerTasks.map(x=>({id:x.id,title:x.title,date:x.due_date,type:x.category,completed:x.completed,color:subjects.find(y=>y.id===x.subject_id)?.color,notes:x.description}))].filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date));}
+function plannerRow(e){const row=document.createElement('div');row.className='planner-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=e.title; if(e.completed)title.style.textDecoration='line-through';const meta=document.createElement('small');meta.textContent=e.date+' · '+({exam:'Exam',assignment:'Assignment',task:'Study task'}[e.type]||'Task')+(e.completed?' · Completed':'');info.append(title,meta);if(e.notes){const notes=document.createElement('small');notes.textContent=e.notes;info.append(notes);}row.style.setProperty('--event-color',e.color||(e.type==='exam'?'#ffb347':'#a78bfa'));row.append(info);if(e.type!=='exam'){const actions=document.createElement('div');actions.className='planner-actions';for(const [label,fn] of [[e.completed?'Undo':'Done',()=>mutatePlanner(e.id,{completed:!e.completed})],['Edit',()=>openPlanner(e.id)],['Delete',()=>{if(confirm('Delete this task?'))mutatePlanner(e.id,null);} ]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=plannerBusy;b.onclick=fn;actions.append(b);}row.append(actions);}return row;}
+function renderPlanner(){const today=getLocalDateKey(new Date());const events=plannerEvents();for(const [id,items] of [['dayPlanner',events.filter(x=>x.date===getLocalDateKey(selectedCalendarDate))],['upcomingPlanner',events.filter(x=>!x.completed && (x.date>=today || x.type!=='exam'))]]){const el=getElement(id);el.replaceChildren();if(!items.length){const msg=document.createElement('p');msg.className='empty-message';msg.textContent='No events to show.';el.append(msg);}else items.forEach(x=>el.append(plannerRow(x)));}setText('plannerStatus',plannerReady?'':'Task storage unavailable. Run calendar-upgrade.sql and sign in again. Exam dates still work.');for(const id of ['addDayTask'])getElement(id).disabled=!plannerReady||plannerBusy;}
+function openPlanner(id=null){if(!plannerReady||plannerBusy)return;plannerEdit=id;const task=plannerTasks.find(x=>x.id===id);getElement('plannerTitle').textContent=task?'Edit task':'Add task';getElement('plannerName').value=task?.title||'';getElement('plannerType').value=task?.category||'task';const select=getElement('plannerSubject');select.replaceChildren(new Option('No subject',''));subjects.forEach(x=>select.add(new Option(x.name,x.id)));select.value=task?.subject_id||'';getElement('plannerDate').value=task?.due_date||getLocalDateKey(selectedCalendarDate);getElement('plannerNotes').value=task?.description||'';getElement('plannerDialog').showModal();}
+async function mutatePlanner(id,payload){if(!currentUser||!plannerReady||plannerBusy)return false;plannerBusy=true;const uid=currentUser.uid;try{let q;if(!id)q=db.from('study_tasks').insert({...payload,user_id:uid});else if(payload)q=db.from('study_tasks').update(payload).eq('id',id).eq('user_id',uid);else q=db.from('study_tasks').delete().eq('id',id).eq('user_id',uid);const rows=checked(await q.select('*'));if(rows.length!==1)throw new Error('Task was not saved or found.');if(currentUser?.uid!==uid)return false;if(!payload)plannerTasks=plannerTasks.filter(x=>x.id!==id);else if(id)plannerTasks=plannerTasks.map(x=>x.id===id?rows[0]:x);else plannerTasks.push(rows[0]);return true;}catch(e){report(e);return false;}finally{plannerBusy=false;displayCalendar();}}
+getElement('addDayTask').onclick=()=>openPlanner();getElement('closePlanner').onclick=()=>getElement('plannerDialog').close();getElement('plannerForm').addEventListener('submit',async e=>{e.preventDefault();const title=getElement('plannerName').value.trim();if(!title)return;const btn=e.target.querySelector('[type=submit]');btn.disabled=true;try{if(await mutatePlanner(plannerEdit,{title,category:getElement('plannerType').value,subject_id:getElement('plannerSubject').value||null,due_date:getElement('plannerDate').value,description:getElement('plannerNotes').value.trim()}))getElement('plannerDialog').close();}finally{btn.disabled=false;}});
+
 const previousMonthButton = getElement("previousMonthButton");
 const nextMonthButton = getElement("nextMonthButton");
 const todayCalendarButton = getElement("todayCalendarButton");
 
 if (previousMonthButton) {
     previousMonthButton.addEventListener("click", () => {
-        calendarDate.setMonth(calendarDate.getMonth() - 1);
+        calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth()-1, 1);
+        selectedCalendarDate = new Date(calendarDate);
         displayCalendar();
     });
 }
 
 if (nextMonthButton) {
     nextMonthButton.addEventListener("click", () => {
-        calendarDate.setMonth(calendarDate.getMonth() + 1);
+        calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth()+1, 1);
+        selectedCalendarDate = new Date(calendarDate);
         displayCalendar();
     });
 }
@@ -2013,13 +2101,13 @@ function updateRoomClock(){const now=new Date(); document.getElementById("roomCl
 updateRoomClock();setInterval(updateRoomClock,1000);
 
 getElement("historySearch")?.addEventListener("input", displayStudyHistory);
-getElement("quickSubject")?.addEventListener("click", () => { showPage("subjects"); getElement("subjectName")?.focus(); });
+getElement("quickSubject")?.addEventListener("click", () => { showPage("subjects"); openSubjectDialog(); });
 
 getElement("studyGoalsForm").addEventListener("submit", async event => {
     event.preventDefault();
     if (!currentUser) return;
-    const daily = Number(getElement("dailyGoalMinutes").value);
-    const weekly = Number(getElement("weeklyGoalMinutes").value);
+    const daily = Number(getElement("dailyGoalHours").value)*60 + Number(getElement("dailyGoalMinutes").value);
+    const weekly = Number(getElement("weeklyGoalHours").value)*60 + Number(getElement("weeklyGoalMinutes").value);
     if (!validGoal(daily, 1440) || !validGoal(weekly, 10080)) {
         setText("studyGoalsMessage", "Enter valid whole minutes for both goals."); return;
     }
@@ -2046,3 +2134,20 @@ getElement("historyRange")?.addEventListener("change", displayStudyHistory);
     if(data.session && recoveryEvent) { recoveryActive=true; recoveryView('newPasswordForm'); }
     else { if(data.session) checked(await db.auth.signOut({scope:'local'})); history.replaceState(null,'',location.pathname); recoveryView('forgotForm'); showAuthMessage('Reset link is invalid or expired. Request a new link.'); }
 } else if(data.session) await enter(data.session.user);} catch(e){showAuthMessage(e.message);} finally{busy=false;}})();
+
+function prepareCompletionAudio() {
+    try { const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return; completionAudio ||= new Audio(); completionAudio.resume().catch(()=>{}); } catch(e) { console.warn(e); }
+}
+function playCompletionSound() {
+    if (!completionSoundEnabled || !completionAudio || completionAudio.state !== 'running') return;
+    try { const t = completionAudio.currentTime; [523.25,659.25,783.99].forEach((hz,i)=>{ const osc=completionAudio.createOscillator(), gain=completionAudio.createGain(); const at=t+i*.18; osc.frequency.value=hz; gain.gain.setValueAtTime(.0001,at); gain.gain.exponentialRampToValueAtTime(.12,at+.03); gain.gain.exponentialRampToValueAtTime(.0001,at+.32); osc.connect(gain); gain.connect(completionAudio.destination); osc.start(at); osc.stop(at+.33); }); } catch(e) { console.warn(e); }
+}
+getElement('completionSound').addEventListener('change', async e=>{
+    const input=e.target, previous=completionSoundEnabled;
+    if (!currentUser) { input.checked=previous; return; }
+    completionSoundEnabled=input.checked; input.disabled=true;
+    if (completionSoundEnabled) prepareCompletionAudio();
+    try { await saveSettings(); setText('soundMessage','Sound preference saved.'); }
+    catch(err) { completionSoundEnabled=previous; input.checked=previous; setText('soundMessage',err.message); }
+    finally { input.disabled=false; }
+});
