@@ -2388,3 +2388,58 @@ body:not(.dark-mode) .stat-icon.blue{color:#1d4ed8}body:not(.dark-mode) .stat-ic
 #settings .sound-option small{display:block;margin-top:5px;color:var(--muted)}
 #settings .sound-option input{width:22px;height:22px;accent-color:#60a5fa;flex:none}
 @media(max-width:760px){#settings .settings-grid{grid-template-columns:1fr;gap:14px}#settings .settings-card{padding:16px}}
+
+/* Phone layout: keep header in document flow and reserve space for dock. */
+@media (max-width: 760px) {
+  html { scroll-padding-bottom: 100px; }
+  .sidebar,.sidebar.collapsed { position:relative; inset:auto; width:100%; padding:10px 14px; align-items:center; gap:10px; z-index:100; }
+  .sidebar .logo .shop-sign img { width:100px; }
+  .sidebar .sidebar-profile,.sidebar.collapsed .sidebar-profile { margin:0 0 0 auto; align-self:center; }
+  .room-clock { flex:none; padding:0; gap:3px; }
+  .room-clock time { font-size:18px; padding-bottom:3px; }
+  .room-clock span { font-size:10px; }
+  .sidebar-nav { left:50%; right:auto; bottom:calc(8px + env(safe-area-inset-bottom, 0px)); width:calc(100% - 16px); max-width:480px; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px; padding:4px; background:#15161bee; }
+  .nav-button,.sidebar.collapsed .nav-button { width:100%; min-width:0; min-height:48px; padding:4px 1px; gap:3px; }
+  .nav-icon,.nav-icon svg { width:21px; height:21px; }
+  .nav-text,.sidebar.collapsed .nav-text { font-size:9px; overflow-wrap:normal; }
+  .page-container { padding:8px 12px calc(100px + env(safe-area-inset-bottom, 0px)); }
+  .page .page-heading,#history .page-heading { padding:8px 4px 12px; margin:0 0 10px; }
+  .page .page-heading h1 { font-size:clamp(26px,8vw,34px); }
+  .page .page-heading p { font-size:13px; }
+  .page .page-heading h1::after,#timer .timer-card .card-heading h3::after { margin:9px auto; }
+  #timer.active { min-height:0; }
+  #timer .timer-layout { margin-bottom:0; }
+  #timer .timer-card { padding:14px 12px; }
+  #timer .timer-card .card-heading h3 { font-size:30px; }
+  #timer .timer-display-container { padding:12px 0; }
+  #timer #timerDisplay { font-size:clamp(40px,12vw,58px); }
+  #timer #timerStatus { margin-top:6px; }
+  #timer .timer-subject { margin-bottom:10px; }
+  #timer .timer-message { min-height:0; margin-top:8px; }
+  #timer .focus-presets button { min-height:44px; }
+  #subjects .subject-library,#history .history-library { padding:12px; }
+  #subjects .subject-item { padding:12px; gap:8px; }
+  #subjects .subject-toolbar,.subject-filters { margin-bottom:10px; }
+  #subjects .subject-actions button { min-height:44px; }
+  #history { padding:0; }
+  #history .history-day summary { padding:10px; gap:8px; }
+  #history .history-item { padding:8px; }
+  #calendar .stats-grid,#weekly .stats-grid,#weekly .stats-secondary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+  #calendar .stat-card,#weekly .stat-card,#history .stat-card { padding:10px; gap:6px; min-height:0; flex-wrap:wrap; align-content:flex-start; }
+  #calendar .stat-icon,#weekly .stat-icon,#history .stat-icon { width:30px; height:30px; flex-shrink:0; }
+  #calendar .stat-card h2,#weekly .stat-card h2,#history .stat-card h2 { font-size:21px; }
+  #calendar .stat-card small,#weekly .stat-card small { font-size:11px; }
+  #calendar .content-card,#weekly .content-card,#weekly .goal-card,#settings .settings-card { padding:14px; min-width:0; }
+  #calendar .calendar-day { min-width:0; }
+  #settings .settings-grid { gap:10px; }
+  #settings .background-options { gap:8px; }
+  input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea { font-size:16px !important; min-width:0; }
+  #subjectDialog,#plannerDialog { box-sizing:border-box; width:calc(100% - 24px); max-height:calc(100dvh - 32px); padding:16px; overflow-y:auto; overscroll-behavior:contain; }
+  #plannerDialog .subject-form,#subjectDialog .subject-form { gap:8px; }
+  #plannerDialog .planner-toolbar { margin:0 0 10px; }
+  #plannerDialog label { margin:0; font-size:14px; }
+  #plannerDialog input,#plannerDialog select,#plannerDialog textarea { box-sizing:border-box; width:100%; min-height:44px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--field); color:var(--text); }
+  #plannerDialog textarea { min-height:64px; resize:vertical; }
+  #plannerDialog .primary-button,#subjectDialog .primary-button { min-height:44px; margin-top:4px; }
+  body.mobile-keyboard .sidebar-nav { visibility:hidden; }
+}

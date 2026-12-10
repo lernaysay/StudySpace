@@ -838,6 +838,11 @@ if (focusPresets && timerPreset) {
 if (customMinutes) {
     customMinutes.addEventListener("input", updateTimerSettings);
     customSeconds.addEventListener("input", updateTimerSettings);
+    for (const field of [customMinutes, customSeconds]) {
+        field.addEventListener("blur", () => {
+            if (field.value !== "" && field.validity.valid) field.value = String(Number(field.value));
+        });
+    }
 }
 
 function updateTimerRing() {
@@ -2151,3 +2156,14 @@ getElement('completionSound').addEventListener('change', async e=>{
     catch(err) { completionSoundEnabled=previous; input.checked=previous; setText('soundMessage',err.message); }
     finally { input.disabled=false; }
 });
+
+// Keep the mobile dock out of the way while the software keyboard is open.
+if (window.visualViewport) {
+    const updateKeyboardLayout = () => {
+        const editing = document.activeElement?.matches('input, textarea, select');
+        document.body.classList.toggle('mobile-keyboard', window.innerWidth <= 760 && !!editing && window.innerHeight - window.visualViewport.height > 120);
+    };
+    window.visualViewport.addEventListener('resize', updateKeyboardLayout);
+    document.addEventListener('focusin', updateKeyboardLayout);
+    document.addEventListener('focusout', () => requestAnimationFrame(updateKeyboardLayout));
+}
