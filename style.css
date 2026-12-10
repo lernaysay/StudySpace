@@ -2443,3 +2443,9 @@ body:not(.dark-mode) .stat-icon.blue{color:#1d4ed8}body:not(.dark-mode) .stat-ic
   #plannerDialog .primary-button,#subjectDialog .primary-button { min-height:44px; margin-top:4px; }
   body.mobile-keyboard .sidebar-nav { visibility:hidden; }
 }
+
+/* Previous study duration: separate whole-hour, minute and second fields. */
+#subjectDialog .subject-initial-time { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+#subjectDialog .subject-initial-time .form-field { min-width:0; }
+#subjectDialog .subject-initial-time input { width:100%; min-width:0; box-sizing:border-box; padding-inline:10px; }
+#subjectDialog .subject-initial-time label { font-size:12px; }

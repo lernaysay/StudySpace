@@ -215,16 +215,18 @@
 <label for="subjectName">Name</label>
 <input id="subjectName" placeholder="e.g. Java Programming" required="" type="text"/>
 </div>
-<div class="subject-form-grid">
 <div class="form-field">
 <label for="subjectGoal">Goal hours</label>
 <input id="subjectGoal" max="10000" min="1" required="" type="number" value="40"/>
 </div>
-<div class="form-field">
-<label for="subjectInitialHours">Hours already done</label>
-<input id="subjectInitialHours" max="10000" min="0" required="" type="number" value="0"/>
-<small>Revision done before tracking started counts toward your goal.</small>
+<div class="form-field" role="group" aria-labelledby="subjectInitialTimeLabel">
+<label id="subjectInitialTimeLabel">Study time already completed</label>
+<div class="subject-initial-time">
+<div class="form-field"><label for="subjectInitialHours">Hours</label><input id="subjectInitialHours" max="10000" min="0" step="1" required type="number" value="0"/></div>
+<div class="form-field"><label for="subjectInitialMinutes">Minutes</label><input id="subjectInitialMinutes" max="59" min="0" step="1" required type="number" value="0"/></div>
+<div class="form-field"><label for="subjectInitialSeconds">Seconds</label><input id="subjectInitialSeconds" max="59" min="0" step="1" required type="number" value="0"/></div>
 </div>
+<small>Revision done before tracking started counts toward your goal.</small>
 </div>
 <div class="form-field full-width">
 <label for="subjectExamDate">Exam date</label>

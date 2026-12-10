@@ -75,6 +75,13 @@ const subjectForm = getElement("subjectForm");
 const subjectNameInput = getElement("subjectName");
 const subjectGoalInput = getElement("subjectGoal");
 const subjectInitialHoursInput = getElement("subjectInitialHours");
+const subjectInitialMinutesInput = getElement("subjectInitialMinutes");
+const subjectInitialSecondsInput = getElement("subjectInitialSeconds");
+function readInitialHours() {
+    const [h,m,s] = [subjectInitialHoursInput,subjectInitialMinutesInput,subjectInitialSecondsInput].map(field => field.value === "" ? NaN : Number(field.value));
+    if (![h,m,s].every(Number.isInteger) || h < 0 || h > 10000 || m < 0 || m > 59 || s < 0 || s > 59) throw new Error("Enter valid hours, minutes and seconds.");
+    return (h * 3600 + m * 60 + s) / 3600;
+}
 const subjectExamDateInput = getElement("subjectExamDate");
 const subjectNotesInput = getElement("subjectNotes");
 
@@ -513,7 +520,7 @@ function getSubjectStudyTime(subjectId) {
             total + getSessionDuration(session), 0
         );
 
-    return previousHours * 60 * 60 * 1000 + trackedTime;
+    return Math.round(previousHours * 3600) * 1000 + trackedTime;
 }
 
 function getExamCountdown(examDate) {
@@ -678,7 +685,7 @@ async function addSubject(name, goalHours, initialHours, examDate, notes, color,
         return "Please enter valid previous study hours.";
     }
 
-    if (initialHours > goalHours) {
+    if (Math.round(initialHours * 3600) > goalHours * 3600) {
         return "Hours already done cannot be greater than the goal hours.";
     }
 
@@ -723,7 +730,10 @@ function openSubjectDialog(subject = null) {
     subjectForm.reset();
     subjectNameInput.value = subject?.name || "";
     subjectGoalInput.value = subject?.goalHours ?? 40;
-    subjectInitialHoursInput.value = subject?.initialHours ?? 0;
+    const previousSeconds = Math.round((subject?.initialHours ?? 0) * 3600);
+    subjectInitialHoursInput.value = Math.floor(previousSeconds / 3600);
+    subjectInitialMinutesInput.value = Math.floor(previousSeconds % 3600 / 60);
+    subjectInitialSecondsInput.value = previousSeconds % 60;
     subjectExamDateInput.value = subject?.examDate || "";
     subjectNotesInput.value = subject?.notes || "";
     getElement("subjectColor").value = subject?.color || "#60a5fa";
@@ -744,7 +754,7 @@ subjectForm.addEventListener("submit", async event => {
     busy = true;
     const submit = getElement("subjectSubmit"); submit.disabled = true;
     try {
-        const result = await addSubject(subjectNameInput.value, Number(subjectGoalInput.value), Number(subjectInitialHoursInput.value), subjectExamDateInput.value, subjectNotesInput.value, getElement("subjectColor").value, editingSubjectId);
+        const result = await addSubject(subjectNameInput.value, Number(subjectGoalInput.value), readInitialHours(), subjectExamDateInput.value, subjectNotesInput.value, getElement("subjectColor").value, editingSubjectId);
         message.textContent = result;
         if (!result) subjectDialog.close();
     } catch(e) { message.textContent = e.message || "Could not save subject."; }
