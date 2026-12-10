@@ -1829,7 +1829,7 @@ function plannerRow(e){
     if(e.notes){const notes=document.createElement('small');notes.textContent=e.notes;info.append(notes);}
     row.style.setProperty('--event-color',({exam:'#ffb347',assignment:'#60a5fa',task:'#a78bfa'})[e.type]||'#a78bfa');row.append(info);
     const actions=document.createElement('div');actions.className='planner-actions';
-    const buttons=e.source==='subject'?[['Edit subject',()=>openSubjectDialog(subjects.find(x=>x.id===e.id))]]:[[e.completed?'Undo':'Done',()=>mutatePlanner(e.id,{completed:!e.completed})],['Edit',()=>openPlanner(e.id)],['Delete',()=>{if(confirm('Delete this event?'))mutatePlanner(e.id,null);}]];
+    const buttons=e.source==='subject'?[['Edit subject',()=>{const subject=subjects.find(x=>x.id===e.id);if(!subject||busy)return;showPage('subjects');openSubjectDialog(subject);}]]:[[e.completed?'Undo':'Done',()=>mutatePlanner(e.id,{completed:!e.completed})],['Edit',()=>openPlanner(e.id)],['Delete',()=>{if(confirm('Delete this event?'))mutatePlanner(e.id,null);}]];
     for(const [label,fn] of buttons){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=plannerBusy;b.onclick=fn;actions.append(b);}row.append(actions);return row;
 }
 function renderPlanner(){
