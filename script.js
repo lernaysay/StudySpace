@@ -157,6 +157,7 @@ async function showApp(user) {
 }
 
 function showLoginScreen() {
+    getElement("focusSoundAudio")?.pause();
     currentUser = null;
     plannerTasks = []; plannerReady = false;
     getElement("plannerDialog").close();
@@ -2244,4 +2245,44 @@ if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', updateKeyboardLayout);
     document.addEventListener('focusin', updateKeyboardLayout);
     document.addEventListener('focusout', () => requestAnimationFrame(updateKeyboardLayout));
+}
+
+// Original, locally hosted focus audio. Never autoplay on sign-in.
+{
+    const audio = getElement('focusSoundAudio');
+    const panel = getElement('focusSoundPanel');
+    const toggle = getElement('focusSoundToggle');
+    const track = getElement('focusSoundTrack');
+    const volume = getElement('focusSoundVolume');
+    const play = getElement('focusSoundPlay');
+    const status = getElement('focusSoundStatus');
+    const files = ['midnight','rain','piano','library'];
+    let request = 0;
+    const stored = (key, fallback) => { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } };
+    const remember = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+    track.value = files[Number(stored('ssFocusTrack',0))] ? stored('ssFocusTrack','0') : '0';
+    volume.value = stored('ssFocusVolume','35');
+    function setVolume(){ audio.volume = Number(volume.value)/100; setText('focusSoundPercent',volume.value+'%'); remember('ssFocusVolume',volume.value); }
+    setVolume();
+    function open(value){ panel.hidden=!value; toggle.setAttribute('aria-expanded',String(value)); }
+    toggle.addEventListener('click',()=>open(panel.hidden));
+    getElement('focusSoundClose').addEventListener('click',()=>{open(false);toggle.focus();});
+    panel.addEventListener('keydown',e=>{if(e.key==='Escape'){open(false);toggle.focus();}});
+    async function start(){
+        const token=++request;
+        if(!currentUser)return;
+        if(!audio.getAttribute('src')) audio.src='audio/'+files[Number(track.value)]+'.mp3';
+        try { await audio.play(); if(token===request && currentUser) status.textContent='Playing · Loops continuously'; else if(!currentUser) audio.pause(); }
+        catch { if(token===request) status.textContent='Playback unavailable. Tap Play to retry.'; }
+    }
+    function choose(index){ const playing=!audio.paused; ++request; audio.pause(); track.value=String(index); remember('ssFocusTrack',track.value); audio.src='audio/'+files[index]+'.mp3'; if(playing) start(); else status.textContent='Ready to play'; }
+    track.addEventListener('change',()=>choose(Number(track.value)));
+    getElement('focusSoundPrev').addEventListener('click',()=>choose((Number(track.value)+3)%4));
+    getElement('focusSoundNext').addEventListener('click',()=>choose((Number(track.value)+1)%4));
+    play.addEventListener('click',()=>{if(audio.paused)start();else{++request;audio.pause();}});
+    audio.addEventListener('play',()=>{play.textContent='Pause';toggle.classList.add('sound-playing');});
+    audio.addEventListener('pause',()=>{play.textContent='Play';toggle.classList.remove('sound-playing');status.textContent='Paused';});
+    audio.addEventListener('error',()=>{status.textContent='Audio could not load. Try another sound.';});
+    volume.addEventListener('input',setVolume);
+    new MutationObserver(()=>{if(appContainer.hidden){++request;audio.pause();open(false);}}).observe(appContainer,{attributes:true,attributeFilter:['hidden']});
 }
