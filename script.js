@@ -2257,9 +2257,17 @@ if (window.visualViewport) {
     const play = getElement('focusSoundPlay');
     const status = getElement('focusSoundStatus');
     const files = ['midnight','rain','piano','library'];
+    const motion = getElement('ambientMotion');
+    let audible = false;
+    function syncMotion(){ document.body.classList.toggle('ambient-playing', audible && motion.checked && !appContainer.hidden && !audio.paused); }
+    function stopMotion(){ audible=false; syncMotion(); }
+    audio.addEventListener('playing',()=>{audible=true;syncMotion();});
+    ['pause','ended','waiting','error','emptied'].forEach(event=>audio.addEventListener(event,stopMotion));
     let request = 0;
     const stored = (key, fallback) => { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } };
     const remember = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+    motion.checked = stored('ssAmbientMotion','true') !== 'false';
+    motion.addEventListener('change',()=>{remember('ssAmbientMotion',String(motion.checked));syncMotion();});
     track.value = files[Number(stored('ssFocusTrack',0))] ? stored('ssFocusTrack','0') : '0';
     volume.value = stored('ssFocusVolume','35');
     function setVolume(){ audio.volume = Number(volume.value)/100; setText('focusSoundPercent',volume.value+'%'); remember('ssFocusVolume',volume.value); }
@@ -2284,5 +2292,5 @@ if (window.visualViewport) {
     audio.addEventListener('pause',()=>{play.textContent='Play';toggle.classList.remove('sound-playing');status.textContent='Paused';});
     audio.addEventListener('error',()=>{status.textContent='Audio could not load. Try another sound.';});
     volume.addEventListener('input',setVolume);
-    new MutationObserver(()=>{if(appContainer.hidden){++request;audio.pause();open(false);}}).observe(appContainer,{attributes:true,attributeFilter:['hidden']});
+    new MutationObserver(()=>{if(appContainer.hidden){++request;audio.pause();stopMotion();open(false);}}).observe(appContainer,{attributes:true,attributeFilter:['hidden']});
 }

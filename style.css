@@ -2513,3 +2513,26 @@ body:not(.dark-mode) .stat-icon.blue{color:#1d4ed8}body:not(.dark-mode) .stat-ic
   .focus-sounds { position:relative; left:auto; bottom:auto; margin:0 12px; padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px)); }
   #focusSoundPanel { max-width:100%; }
 }
+
+/* Ambient focus: decorative motion only; no timer or layout changes. */
+#settings .ambient-option{margin-top:10px}
+#timer .timer-circle-inner{position:relative}
+#timer .ambient-wave{position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;height:16px;opacity:0;pointer-events:none;transition:opacity .35s ease}
+.ambient-wave i{display:block;width:3px;height:12px;border-radius:4px;background:#e8c49a;transform:scaleY(.3)}
+body.ambient-playing #timer.active .timer-card{animation:ambient-float 7s ease-in-out infinite;position:relative;isolation:isolate}
+body.ambient-playing #timer.active .timer-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 75% 85%,#e8b47725,transparent 70%);animation:ambient-light 8s ease-in-out infinite}
+body.ambient-playing #timer.active #timerDisplay{animation:ambient-glow 5s ease-in-out infinite}
+body.ambient-playing #timer.active .ambient-wave{opacity:1}
+body.ambient-playing #timer.active .ambient-wave i{animation:ambient-wave 1.3s ease-in-out infinite alternate}
+.ambient-wave i:nth-child(2n){animation-delay:-.4s!important}.ambient-wave i:nth-child(3n){animation-delay:-.8s!important}
+body.ambient-playing #timer.active #startButton:not(:disabled){animation:ambient-button 5s ease-in-out infinite}
+#focusSoundPanel:not([hidden]){animation:ambient-open .22s ease-out}
+@keyframes ambient-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ambient-light{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes ambient-glow{0%,100%{text-shadow:0 1px 4px #000}50%{text-shadow:0 0 22px #e8c49a99,0 1px 4px #000}}
+@keyframes ambient-wave{to{transform:scaleY(1)}}
+@keyframes ambient-button{50%{box-shadow:0 0 18px #e8c49a55}}
+@keyframes ambient-open{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){body.ambient-playing #timer.active .timer-card{animation-name:ambient-float-mobile}#timer .ambient-wave{bottom:-13px;height:12px}.ambient-wave i{height:9px}}
+@keyframes ambient-float-mobile{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){body.ambient-playing #timer.active .timer-card,body.ambient-playing #timer.active .timer-card::before,body.ambient-playing #timer.active #timerDisplay,body.ambient-playing #timer.active .ambient-wave i,body.ambient-playing #timer.active #startButton:not(:disabled),#focusSoundPanel:not([hidden]){animation:none!important}#timer .ambient-wave{transition:none}}
