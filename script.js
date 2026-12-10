@@ -1,16 +1,18 @@
 let completionSoundEnabled = true;
 let completionAudio;
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const recoveryLink = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
+const recoveryParams = new URLSearchParams(location.hash.slice(1));
+const recoveryLink = recoveryParams.get('type') === 'recovery';
+const recoveryAccess = recoveryParams.get('access_token');
+const recoveryRefresh = recoveryParams.get('refresh_token');
+const explicitRecovery = recoveryLink && !!recoveryAccess && !!recoveryRefresh;
 const recoveryMarker = new URLSearchParams(location.search).get('reset') === '1';
-const db = createClient('https://ujzctrslercjyudbgyis.supabase.co', 'sb_publishable_cEA3YnFwrJJkN23UDk3wtA_cLv-5g00');
+const db = createClient('https://ujzctrslercjyudbgyis.supabase.co', 'sb_publishable_cEA3YnFwrJJkN23UDk3wtA_cLv-5g00', {auth: {detectSessionInUrl: !explicitRecovery}});
 let busy = false;
 let recoveryActive = false;
 let recoveryEvent = false;
-let notifyRecovery;
-const recoveryReady = new Promise(resolve => { notifyRecovery = resolve; });
 db.auth.onAuthStateChange((event, session) => {
-    if (event === 'PASSWORD_RECOVERY' && session) { recoveryEvent = true; notifyRecovery(); }
+    if (event === 'PASSWORD_RECOVERY' && session) { recoveryEvent = true; }
 });
 function checked(result) { if (result.error) throw result.error; return result.data; }
 function report(error) { console.error(error); alert('Database operation failed: ' + error.message); }
@@ -2139,14 +2141,37 @@ getElement("historyRange")?.addEventListener("change", displayStudyHistory);
  logoutButton.addEventListener("click", () => setOpen(false));
 })();
 
-(async()=>{busy=true;try {let data=checked(await db.auth.getSession()); if(recoveryEvent || recoveryLink || recoveryMarker) {
-    if (!recoveryEvent) {
-        await Promise.race([recoveryReady, new Promise(resolve => setTimeout(resolve, 3000))]);
-        data=checked(await db.auth.getSession());
-    }
-    if(data.session && recoveryEvent) { recoveryActive=true; recoveryView('newPasswordForm'); }
-    else { if(data.session) checked(await db.auth.signOut({scope:'local'})); history.replaceState(null,'',location.pathname); recoveryView('forgotForm'); showAuthMessage('Reset link is invalid or expired. Request a new link.'); }
-} else if(data.session) await enter(data.session.user);} catch(e){showAuthMessage(e.message);} finally{busy=false;}})();
+(async()=>{
+    busy=true;
+    try {
+        if (explicitRecovery) {
+            // Validate the supplied recovery credentials, not an unrelated stored session.
+            const data = checked(await db.auth.setSession({access_token: recoveryAccess, refresh_token: recoveryRefresh}));
+            if (!data.session) throw new Error('No recovery session');
+            const verified = checked(await db.auth.getUser());
+            if (!verified.user || verified.user.id !== data.session.user.id) throw new Error('Invalid recovery session');
+            history.replaceState(null, '', location.pathname + '?reset=1');
+            recoveryActive=true;
+            recoveryView('newPasswordForm');
+        } else {
+            const data=checked(await db.auth.getSession());
+            if (recoveryEvent && data.session) {
+                recoveryActive=true; recoveryView('newPasswordForm');
+            } else if (recoveryLink || recoveryMarker || recoveryParams.has('error')) {
+                history.replaceState(null,'',location.pathname);
+                recoveryView('forgotForm');
+                showAuthMessage('Reset link is invalid or expired. Request a new link.');
+            } else if(data.session) await enter(data.session.user);
+        }
+    } catch(e) {
+        if (explicitRecovery) {
+            await db.auth.signOut({scope:'local'}).catch(()=>{});
+            history.replaceState(null,'',location.pathname);
+            recoveryView('forgotForm');
+            showAuthMessage('Unable to verify reset link. Request a new link.');
+        } else showAuthMessage(e.message);
+    } finally {busy=false;}
+})();
 
 function prepareCompletionAudio() {
     try { const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return; completionAudio ||= new Audio(); completionAudio.resume().catch(()=>{}); } catch(e) { console.warn(e); }
