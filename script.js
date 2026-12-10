@@ -2421,3 +2421,22 @@ if (window.visualViewport) {
     externalMotion.addEventListener('change',syncMotion);
     new MutationObserver(()=>{if(appContainer.hidden){++request;audio.pause();stopExternal();switchSource('ambient');stopMotion();open(false);}}).observe(appContainer,{attributes:true,attributeFilter:['hidden']});
 }
+
+// Local dark appearance preferences, independent of account settings.
+{
+ const opacity=document.getElementById('panelOpacity'), blur=document.getElementById('panelBlur');
+ const defaults={opacity:45,blur:8};
+ let saved={};try{saved=JSON.parse(localStorage.getItem('ssDarkAppearance')||'{}')||{};}catch{}
+ const bounded=(v,min,max,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback;
+ opacity.value=bounded(saved.opacity,20,90,defaults.opacity);blur.value=bounded(saved.blur,0,20,defaults.blur);
+ function applyDarkAppearance(save=false){
+  document.documentElement.style.setProperty('--dark-panel-opacity',Number(opacity.value)/100);
+  document.documentElement.style.setProperty('--dark-panel-blur',blur.value+'px');
+  document.getElementById('panelOpacityValue').textContent=opacity.value+'%';
+  document.getElementById('panelBlurValue').textContent=blur.value+'px';
+  if(save)try{localStorage.setItem('ssDarkAppearance',JSON.stringify({opacity:Number(opacity.value),blur:Number(blur.value)}));}catch{}
+ }
+ opacity.addEventListener('input',()=>applyDarkAppearance(true));blur.addEventListener('input',()=>applyDarkAppearance(true));
+ document.getElementById('resetDarkAppearance').addEventListener('click',()=>{opacity.value=defaults.opacity;blur.value=defaults.blur;applyDarkAppearance(true);});
+ applyDarkAppearance();
+}

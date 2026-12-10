@@ -2589,3 +2589,21 @@ body.ambient-playing #timer.active .timer-card{animation:ambient-float 7s ease-i
  .mobile-keyboard #focusSoundPanel:not([hidden]){top:12px;transform:translateX(-50%);max-height:50dvh;animation:none}
 }
 @keyframes lounge-mobile-open{from{opacity:0;transform:translate(-50%,-48%)}to{opacity:1;transform:translate(-50%,-50%)}}
+
+/* Usability and adjustable dark glass appearance. */
+#timer #quickSubject{border:1px solid #e8c49a99;border-radius:18px;background:#17171780;color:#fff;text-decoration:none;font-size:14px;font-weight:600;padding:8px 13px;min-height:40px;white-space:nowrap}
+#timer #quickSubject:hover,#timer #quickSubject:focus-visible{background:#171717cc;border-color:#e8c49a}
+@media(max-width:850px){#focusSoundToggle{width:max-content;max-width:calc(100vw - 16px);padding:0 13px;font-size:14px;white-space:nowrap}#focusSoundToggle span{display:inline}#timer #quickSubject{min-height:44px}}
+body.dark-mode{--card:rgba(15,16,19,var(--dark-panel-opacity,.45))}
+body.dark-mode #timer .timer-card{background:var(--card)}
+body.dark-mode #timer .timer-card,body.dark-mode :is(.stat-card,.goal-card,.subjects-card,.weekly-card,.content-card,.settings-card,.calendar-card,.selected-day-card,.subject-library,.history-library){backdrop-filter:blur(var(--dark-panel-blur,8px));-webkit-backdrop-filter:blur(var(--dark-panel-blur,8px))}
+/* Keep dialogs readable independently of decorative panel settings. */
+body.dark-mode :is(#subjectDialog,#plannerDialog,#focusSoundPanel){background:rgba(15,16,19,.92)}
+.dark-appearance-controls{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.dark-appearance-controls label{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.dark-appearance-controls input[type=range]{width:100%;accent-color:#b99161;min-height:28px}
+.dark-appearance-controls output{font-variant-numeric:tabular-nums}
+#resetDarkAppearance{border:1px solid var(--border);background:var(--field);color:var(--text);border-radius:10px;min-height:40px;cursor:pointer}
+.appearance-preview{padding:16px;border-radius:12px;background:url('images/morning.webp') center/cover;color:white}
+.appearance-preview>div{display:grid;gap:6px;text-align:center;padding:15px;border-radius:12px;background:rgba(15,16,19,var(--dark-panel-opacity,.45));backdrop-filter:blur(var(--dark-panel-blur,8px));-webkit-backdrop-filter:blur(var(--dark-panel-blur,8px));border:1px solid #ffffff40}
+.appearance-preview span{font-size:28px;font-variant-numeric:tabular-nums}

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#101113"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>StudySpace - Study Session Tracker</title>
-<link href="style.css?v=music-lounge-5" rel="stylesheet"/>
+<link href="style.css?v=appearance-6" rel="stylesheet"/>
 </head>
 <body class="dark-mode">
 <div class="auth-screen" id="authScreen">
@@ -180,7 +180,7 @@
 </div>
 </div>
 <div class="timer-subject">
-<div class="subject-label-row"><label for="timerSubject">Select subject</label><button type="button" id="quickSubject">+ Add subject</button></div>
+<div class="subject-label-row"><label for="timerSubject">Select subject</label><button type="button" id="quickSubject">+ Add Subject</button></div>
 <select id="timerSubject">
 <option value="">Choose a subject</option>
 </select>
@@ -574,6 +574,16 @@
 <p class="settings-message" id="themeMessage">
                         Dark mode is currently selected.
                     </p>
+<div class="dark-appearance-controls" id="darkAppearanceControls">
+<h4>Dark mode panels</h4>
+<label for="panelOpacity">Panel opacity <output id="panelOpacityValue" for="panelOpacity">45%</output></label>
+<input id="panelOpacity" type="range" min="20" max="90" step="5" value="45">
+<label for="panelBlur">Background blur <output id="panelBlurValue" for="panelBlur">8px</output></label>
+<input id="panelBlur" type="range" min="0" max="20" step="1" value="8">
+<div class="appearance-preview"><div><strong>Focus timer</strong><span>00:25:00</span><small>Appearance preview</small></div></div>
+<button id="resetDarkAppearance" type="button">Reset to default</button>
+<small>Dark mode only. Saved on this device.</small>
+</div>
 </div>
 <div class="content-card settings-card settings-wide">
 <div class="settings-heading">
@@ -659,6 +669,6 @@
   <audio id="focusSoundAudio" preload="none" loop></audio>
 </aside>
 </div>
-<script src="script.js?v=music-lounge-5" type="module"></script>
+<script src="script.js?v=appearance-6" type="module"></script>
 </body>
 </html>
