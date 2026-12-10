@@ -2449,3 +2449,19 @@ body:not(.dark-mode) .stat-icon.blue{color:#1d4ed8}body:not(.dark-mode) .stat-ic
 #subjectDialog .subject-initial-time .form-field { min-width:0; }
 #subjectDialog .subject-initial-time input { width:100%; min-width:0; box-sizing:border-box; padding-inline:10px; }
 #subjectDialog .subject-initial-time label { font-size:12px; }
+
+/* Compact, shared subject and calendar event dialogs */
+#subjectDialog,#plannerDialog{width:min(480px,calc(100% - 24px));padding:20px;max-height:calc(100dvh - 32px);scrollbar-width:thin;box-sizing:border-box;overscroll-behavior:contain}
+#subjectDialog .subject-toolbar,#plannerDialog .planner-toolbar{margin:0 0 14px;display:flex;align-items:center;justify-content:space-between}
+#subjectDialog .subject-form,#plannerDialog .subject-form{display:flex;flex-direction:column;gap:10px;margin:0}
+#subjectDialog .form-field,#plannerDialog .form-field{gap:5px;margin:0;min-width:0}
+#subjectDialog .form-field label,#plannerDialog .form-field label,.event-types legend{font-size:13px;font-weight:600;margin:0;color:var(--text)}
+#subjectDialog .form-field input,#subjectDialog .form-field textarea,#plannerDialog .form-field input,#plannerDialog .form-field select,#plannerDialog .form-field textarea{width:100%;box-sizing:border-box;min-height:42px;padding:9px 12px;font-size:16px;border:1px solid var(--border);border-radius:10px;background:var(--field);color:var(--text)}
+#subjectDialog .form-field textarea,#plannerDialog .form-field textarea{min-height:60px;resize:vertical}
+#subjectDialog .subject-initial-time input{text-align:center;padding-inline:4px;font-variant-numeric:tabular-nums}
+#subjectDialog .form-field input[type=color]{width:64px;padding:4px}
+#subjectDialog .primary-button,#plannerDialog .primary-button{width:100%;min-height:44px;margin:4px 0 0}
+#subjectDialog .form-message:empty{display:none}
+.event-types{border:0;padding:0;margin:0;min-width:0}.event-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}.event-options label{position:relative;cursor:pointer;min-width:0}.event-options input{position:absolute;opacity:0;width:1px;height:1px}.event-options span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:5px;border:1px solid var(--border);border-radius:10px;background:var(--field);font-size:12px;color:var(--text)}.event-options input:checked+span{border-color:var(--primary);background:var(--soft-hover);color:var(--primary);font-weight:700}.event-options input:focus-visible+span{outline:2px solid var(--primary);outline-offset:2px}
+.planner-dot.assignment{background:#60a5fa}#calendar .planner-row .exam-countdown{color:var(--text);font-weight:700}
+@media(max-width:600px){#subjectDialog,#plannerDialog{padding:14px}#subjectDialog .subject-form,#plannerDialog .subject-form{gap:9px}}

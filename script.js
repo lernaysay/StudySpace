@@ -772,6 +772,7 @@ async function deleteSubject(subjectId) {
     try { checked(await db.from('subjects').delete().eq('id',subjectId).eq('user_id',currentUser.uid)); } catch(e){report(e);return;}
     subjects = subjects.filter(subject => subject.id !== subjectId);
     studySessions.forEach(x=>{if(x.subjectId===subjectId)x.subjectId=null;});
+    plannerTasks.forEach(x=>{if(x.subject_id===subjectId)x.subject_id=null;});
 
     displaySubjects();
     displayDashboard();
@@ -1668,8 +1669,8 @@ function displayCalendar() {
 
     setText("calendarMonthlyTime", formatReadableTime(monthlyTotal));
     setText("calendarMonthlySessions", monthlySessions.length);
-    setText("calendarExamCount", subjects.filter(x=>x.examDate && x.examDate >= getLocalDateKey(new Date())).length);
-    setText("calendarTaskCount", plannerReady ? plannerTasks.filter(x=>!x.completed).length : "—");
+    setText("calendarExamCount", plannerEvents().filter(x=>x.type==='exam' && !x.completed && x.date>=getLocalDateKey(new Date())).length);
+    setText("calendarTaskCount", plannerReady ? plannerTasks.filter(x=>!x.completed && x.category!=='exam').length : "—");
 
     setText(
         "calendarDailyAverage",
@@ -1732,7 +1733,7 @@ function displayCalendar() {
         }
 
         const events = plannerEvents().filter(x=>x.date===dateKey);
-        if(events.length){ const dots=document.createElement('span'); dots.className='planner-dots'; for(const type of new Set(events.map(x=>x.type==='exam'?'exam':'task'))){const dot=document.createElement('i');dot.className='planner-dot '+type;dots.append(dot);} dayElement.append(dots); }
+        if(events.length){ const dots=document.createElement('span'); dots.className='planner-dots'; for(const type of new Set(events.map(x=>x.type))){const dot=document.createElement('i');dot.className='planner-dot '+type;dots.append(dot);} dayElement.append(dots); }
         dayElement.title = `${date.toDateString()} - ${formatReadableTime(dailyTotal)} - ${events.length} events`;
         dayElement.setAttribute('aria-label',dayElement.title);
 
@@ -1813,12 +1814,36 @@ function displaySelectedCalendarDay() {
     });
 }
 
-function plannerEvents(){return [...subjects.filter(x=>x.examDate).map(x=>({id:x.id,title:x.name+' exam',date:x.examDate,type:'exam',color:x.color})),...plannerTasks.map(x=>({id:x.id,title:x.title,date:x.due_date,type:x.category,completed:x.completed,color:subjects.find(y=>y.id===x.subject_id)?.color,notes:x.description}))].filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date));}
-function plannerRow(e){const row=document.createElement('div');row.className='planner-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=e.title; if(e.completed)title.style.textDecoration='line-through';const meta=document.createElement('small');meta.textContent=e.date+' · '+({exam:'Exam',assignment:'Assignment',task:'Study task'}[e.type]||'Task')+(e.completed?' · Completed':'');info.append(title,meta);if(e.notes){const notes=document.createElement('small');notes.textContent=e.notes;info.append(notes);}row.style.setProperty('--event-color',e.color||(e.type==='exam'?'#ffb347':'#a78bfa'));row.append(info);if(e.type!=='exam'){const actions=document.createElement('div');actions.className='planner-actions';for(const [label,fn] of [[e.completed?'Undo':'Done',()=>mutatePlanner(e.id,{completed:!e.completed})],['Edit',()=>openPlanner(e.id)],['Delete',()=>{if(confirm('Delete this task?'))mutatePlanner(e.id,null);} ]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=plannerBusy;b.onclick=fn;actions.append(b);}row.append(actions);}return row;}
-function renderPlanner(){const today=getLocalDateKey(new Date());const events=plannerEvents();for(const [id,items] of [['dayPlanner',events.filter(x=>x.date===getLocalDateKey(selectedCalendarDate))],['upcomingPlanner',events.filter(x=>!x.completed && (x.date>=today || x.type!=='exam'))]]){const el=getElement(id);el.replaceChildren();if(!items.length){const msg=document.createElement('p');msg.className='empty-message';msg.textContent='No events to show.';el.append(msg);}else items.forEach(x=>el.append(plannerRow(x)));}setText('plannerStatus',plannerReady?'':'Task storage unavailable. Run calendar-upgrade.sql and sign in again. Exam dates still work.');for(const id of ['addDayTask'])getElement(id).disabled=!plannerReady||plannerBusy;}
-function openPlanner(id=null){if(!plannerReady||plannerBusy)return;plannerEdit=id;const task=plannerTasks.find(x=>x.id===id);getElement('plannerTitle').textContent=task?'Edit task':'Add task';getElement('plannerName').value=task?.title||'';getElement('plannerType').value=task?.category||'task';const select=getElement('plannerSubject');select.replaceChildren(new Option('No subject',''));subjects.forEach(x=>select.add(new Option(x.name,x.id)));select.value=task?.subject_id||'';getElement('plannerDate').value=task?.due_date||getLocalDateKey(selectedCalendarDate);getElement('plannerNotes').value=task?.description||'';getElement('plannerDialog').showModal();}
+function plannerEvents(){
+    const saved = plannerTasks.map(x=>({id:x.id,title:x.title,date:x.due_date,type:x.category,completed:x.completed,subjectId:x.subject_id,notes:x.description,source:'planner'}));
+    const linked = subjects.filter(x=>x.examDate && !saved.some(e=>e.type==='exam' && e.subjectId===x.id && e.date===x.examDate)).map(x=>({id:x.id,title:x.name+' exam',date:x.examDate,type:'exam',source:'subject'}));
+    return [...linked,...saved].filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function plannerRow(e){
+    const row=document.createElement('div');row.className='planner-row';
+    const info=document.createElement('div');const title=document.createElement('strong');title.textContent=e.title;
+    if(e.completed)title.style.textDecoration='line-through';
+    const meta=document.createElement('small');meta.textContent=e.date+' · '+({exam:'Exam',assignment:'Assignment',task:'Study task'}[e.type]||'Task')+(e.completed?' · Completed':'');info.append(title,meta);
+    if(e.type==='exam'&&!e.completed){const countdown=document.createElement('small');countdown.className='exam-countdown';countdown.textContent=getExamCountdown(e.date);info.append(countdown);}
+    if(e.notes){const notes=document.createElement('small');notes.textContent=e.notes;info.append(notes);}
+    row.style.setProperty('--event-color',({exam:'#ffb347',assignment:'#60a5fa',task:'#a78bfa'})[e.type]||'#a78bfa');row.append(info);
+    const actions=document.createElement('div');actions.className='planner-actions';
+    const buttons=e.source==='subject'?[['Edit subject',()=>openSubjectDialog(subjects.find(x=>x.id===e.id))]]:[[e.completed?'Undo':'Done',()=>mutatePlanner(e.id,{completed:!e.completed})],['Edit',()=>openPlanner(e.id)],['Delete',()=>{if(confirm('Delete this event?'))mutatePlanner(e.id,null);}]];
+    for(const [label,fn] of buttons){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=plannerBusy;b.onclick=fn;actions.append(b);}row.append(actions);return row;
+}
+function renderPlanner(){
+    const today=getLocalDateKey(new Date());const events=plannerEvents();
+    for(const [id,items] of [['dayPlanner',events.filter(x=>x.date===getLocalDateKey(selectedCalendarDate))],['upcomingExams',events.filter(x=>x.type==='exam'&&!x.completed&&x.date>=today)],['upcomingPlanner',events.filter(x=>x.type!=='exam'&&!x.completed)]]){
+        const el=getElement(id);el.replaceChildren();if(!items.length){const msg=document.createElement('p');msg.className='empty-message';msg.textContent=id==='upcomingExams'?'No upcoming exams.':'No events to show.';el.append(msg);}else items.forEach(x=>el.append(plannerRow(x)));
+    }
+    setText('plannerStatus',plannerReady?'':'Event storage unavailable. Run calendar-upgrade.sql and sign in again. Exam dates still work.');getElement('addDayTask').disabled=!plannerReady||plannerBusy;
+}
+function plannerType(){return getElement('plannerForm').querySelector('input[name="plannerType"]:checked').value;}
+function updatePlannerType(){const exam=plannerType()==='exam';setText('plannerNameLabel',exam?'Exam name':'Title');setText('plannerDateLabel',exam?'Exam date':'Due date');setText('plannerSubmit',plannerEdit?'Save changes':exam?'Add exam':'Save event');getElement('plannerName').placeholder=exam?'e.g. Mathematics final exam':'e.g. Review chapter 3';}
+function openPlanner(id=null){if(!plannerReady||plannerBusy)return;plannerEdit=id;const task=plannerTasks.find(x=>x.id===id);setText('plannerTitle',task?'Edit event':'Add event');getElement('plannerName').value=task?.title||'';for(const radio of getElement('plannerForm').querySelectorAll('input[name="plannerType"]'))radio.checked=radio.value===(task?.category||'task');const select=getElement('plannerSubject');select.replaceChildren(new Option('No subject',''));subjects.forEach(x=>select.add(new Option(x.name,x.id)));select.value=task?.subject_id||'';getElement('plannerDate').value=task?.due_date||getLocalDateKey(selectedCalendarDate);getElement('plannerNotes').value=task?.description||'';updatePlannerType();getElement('plannerDialog').showModal();}
+getElement('plannerForm').querySelectorAll('input[name="plannerType"]').forEach(x=>x.addEventListener('change',updatePlannerType));
 async function mutatePlanner(id,payload){if(!currentUser||!plannerReady||plannerBusy)return false;plannerBusy=true;const uid=currentUser.uid;try{let q;if(!id)q=db.from('study_tasks').insert({...payload,user_id:uid});else if(payload)q=db.from('study_tasks').update(payload).eq('id',id).eq('user_id',uid);else q=db.from('study_tasks').delete().eq('id',id).eq('user_id',uid);const rows=checked(await q.select('*'));if(rows.length!==1)throw new Error('Task was not saved or found.');if(currentUser?.uid!==uid)return false;if(!payload)plannerTasks=plannerTasks.filter(x=>x.id!==id);else if(id)plannerTasks=plannerTasks.map(x=>x.id===id?rows[0]:x);else plannerTasks.push(rows[0]);return true;}catch(e){report(e);return false;}finally{plannerBusy=false;displayCalendar();}}
-getElement('addDayTask').onclick=()=>openPlanner();getElement('closePlanner').onclick=()=>getElement('plannerDialog').close();getElement('plannerForm').addEventListener('submit',async e=>{e.preventDefault();const title=getElement('plannerName').value.trim();if(!title)return;const btn=e.target.querySelector('[type=submit]');btn.disabled=true;try{if(await mutatePlanner(plannerEdit,{title,category:getElement('plannerType').value,subject_id:getElement('plannerSubject').value||null,due_date:getElement('plannerDate').value,description:getElement('plannerNotes').value.trim()}))getElement('plannerDialog').close();}finally{btn.disabled=false;}});
+getElement('addDayTask').onclick=()=>openPlanner();getElement('closePlanner').onclick=()=>getElement('plannerDialog').close();getElement('plannerForm').addEventListener('submit',async e=>{e.preventDefault();const title=getElement('plannerName').value.trim();if(!title)return;const btn=e.target.querySelector('[type=submit]');btn.disabled=true;try{if(await mutatePlanner(plannerEdit,{title,category:plannerType(),subject_id:getElement('plannerSubject').value||null,due_date:getElement('plannerDate').value,description:getElement('plannerNotes').value.trim()}))getElement('plannerDialog').close();}finally{btn.disabled=false;}});
 
 const previousMonthButton = getElement("previousMonthButton");
 const nextMonthButton = getElement("nextMonthButton");

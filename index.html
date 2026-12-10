@@ -220,13 +220,13 @@
 <input id="subjectGoal" max="10000" min="1" required="" type="number" value="40"/>
 </div>
 <div class="form-field" role="group" aria-labelledby="subjectInitialTimeLabel">
-<label id="subjectInitialTimeLabel">Study time already completed</label>
+<label id="subjectInitialTimeLabel">Previous study time</label>
 <div class="subject-initial-time">
 <div class="form-field"><label for="subjectInitialHours">Hours</label><input id="subjectInitialHours" max="10000" min="0" step="1" required type="number" value="0"/></div>
 <div class="form-field"><label for="subjectInitialMinutes">Minutes</label><input id="subjectInitialMinutes" max="59" min="0" step="1" required type="number" value="0"/></div>
 <div class="form-field"><label for="subjectInitialSeconds">Seconds</label><input id="subjectInitialSeconds" max="59" min="0" step="1" required type="number" value="0"/></div>
 </div>
-<small>Revision done before tracking started counts toward your goal.</small>
+<small>Previous study time counts toward your goal.</small>
 </div>
 <div class="form-field full-width">
 <label for="subjectExamDate">Exam date</label>
@@ -234,7 +234,7 @@
 </div>
 <div class="form-field full-width">
 <label for="subjectNotes">Notes</label>
-<textarea id="subjectNotes" placeholder="Topics, syllabus link, weak areas..." rows="4"></textarea>
+<textarea id="subjectNotes" placeholder="Topics, syllabus link, weak areas..." rows="2"></textarea>
 </div>
 <div class="form-field"><label for="subjectColor">Subject color</label><input type="color" id="subjectColor" value="#60a5fa"/></div><button id="subjectSubmit" class="primary-button" type="submit">
                             + Add Subject
@@ -507,7 +507,7 @@
 <span>Sessions completed</span>
 <strong id="selectedDaySessionCount">0</strong>
 </div>
-<div class="planner-toolbar"><h4>Day planner</h4><button type="button" id="addDayTask" class="primary-button">+ Add task</button></div><div id="dayPlanner"></div>
+<div class="planner-toolbar"><h4>Day planner</h4><button type="button" id="addDayTask" class="primary-button">+ Add event</button></div><div id="dayPlanner"></div>
 <div class="selected-day-activity">
 <h4>Study activity</h4>
 <div id="selectedDaySessions">
@@ -518,8 +518,19 @@
 </div>
 </div>
 </div>
-<div class="content-card planner-upcoming"><div class="planner-toolbar"><h3>Upcoming events</h3></div><p id="plannerStatus" role="status"></p><div id="upcomingPlanner"></div></div>
-<dialog id="plannerDialog" aria-labelledby="plannerTitle"><div class="planner-toolbar"><h3 id="plannerTitle">Add task</h3><button type="button" id="closePlanner" aria-label="Close">×</button></div><form id="plannerForm" class="subject-form"><label for="plannerName">Title</label><input id="plannerName" maxlength="150" required><label for="plannerType">Category</label><select id="plannerType"><option value="task">Study task</option><option value="assignment">Assignment</option></select><label for="plannerSubject">Subject (optional)</label><select id="plannerSubject"></select><label for="plannerDate">Due date</label><input type="date" id="plannerDate" required><label for="plannerNotes">Notes</label><textarea id="plannerNotes" maxlength="2000"></textarea><button class="primary-button" type="submit">Save task</button></form></dialog>
+<div class="content-card planner-upcoming"><div class="planner-toolbar"><h3>Upcoming exams</h3></div><div id="upcomingExams"></div></div><div class="content-card planner-upcoming"><div class="planner-toolbar"><h3>Upcoming tasks and assignments</h3></div><p id="plannerStatus" role="status"></p><div id="upcomingPlanner"></div></div>
+<dialog id="plannerDialog" aria-labelledby="plannerTitle"><div class="planner-toolbar"><h3 id="plannerTitle">Add event</h3><button type="button" id="closePlanner" aria-label="Close">×</button></div>
+<form id="plannerForm" class="subject-form">
+<fieldset class="event-types"><legend>Event type</legend><div class="event-options">
+<label><input type="radio" name="plannerType" value="task" checked><span>✓ Study task</span></label>
+<label><input type="radio" name="plannerType" value="assignment"><span>▤ Assignment</span></label>
+<label><input type="radio" name="plannerType" value="exam"><span>◇ Exam</span></label>
+</div></fieldset>
+<div class="form-field"><label for="plannerName" id="plannerNameLabel">Title</label><input id="plannerName" maxlength="150" required placeholder="e.g. Review chapter 3"></div>
+<div class="form-field"><label for="plannerSubject">Subject (optional)</label><select id="plannerSubject"></select></div>
+<div class="form-field"><label for="plannerDate" id="plannerDateLabel">Due date</label><input type="date" id="plannerDate" required></div>
+<div class="form-field"><label for="plannerNotes">Notes</label><textarea id="plannerNotes" maxlength="2000" rows="2" placeholder="Additional details..."></textarea></div>
+<button class="primary-button" id="plannerSubmit" type="submit">Save event</button></form></dialog>
 </section>
 <section class="page" id="settings">
 <div class="page-heading">
