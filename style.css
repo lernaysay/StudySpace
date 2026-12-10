@@ -2179,7 +2179,7 @@ body.dark-mode .level-0{background:#25272b}body.dark-mode .level-1{background:#4
 .duration-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.duration-fields>div{min-width:0}.duration-fields input{width:100%;box-sizing:border-box}.stat-icon svg{width:26px;height:26px;flex:none}.custom-duration[hidden]{display:none!important}
 
 /* Personal study goals and subtle motion */
-.study-goals-form{display:grid;gap:16px}.goal-input-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.goal-input-grid label{display:block;margin-bottom:8px;font-weight:600}.goal-input-grid input{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--soft);color:var(--text);font:inherit}.study-goals-form .primary-button{justify-self:start}.study-goals-form .settings-message{margin:0}.page.active{animation:pageIn .38s ease both}.page.active .stat-card,.page.active .content-card,.page.active .goal-card,.page.active .weekly-card,.page.active .subjects-card{animation:studyCardIn .45s ease both}.page.active .stat-card:nth-child(2){animation-delay:45ms}.page.active .stat-card:nth-child(3){animation-delay:90ms}.page.active .stat-card:nth-child(4){animation-delay:135ms}@keyframes studyCardIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}.nav-button,.primary-button,.timer-controls button{transition:background-color .2s,color .2s,transform .2s,box-shadow .2s}.nav-button:active,.primary-button:active,.timer-controls button:active{transform:scale(.96)}.progress-fill{transition:width .65s cubic-bezier(.2,.7,.3,1)}@media(max-width:540px){.goal-input-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.study-goals-form{display:grid;gap:16px}.goal-input-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.goal-input-grid label{display:block;margin-bottom:8px;font-weight:600}.goal-input-grid input{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--soft);color:var(--text);font:inherit}.study-goals-form .primary-button{justify-self:start}.study-goals-form .settings-message{margin:0}.page.active{animation:pageIn .38s ease backwards}.page.active .stat-card,.page.active .content-card,.page.active .goal-card,.page.active .weekly-card,.page.active .subjects-card{animation:studyCardIn .45s ease backwards}.page.active .stat-card:nth-child(2){animation-delay:45ms}.page.active .stat-card:nth-child(3){animation-delay:90ms}.page.active .stat-card:nth-child(4){animation-delay:135ms}@keyframes studyCardIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}.nav-button,.primary-button,.timer-controls button{transition:background-color .2s,color .2s,transform .2s,box-shadow .2s}.nav-button:active,.primary-button:active,.timer-controls button:active{transform:scale(.96)}.progress-fill{transition:width .65s cubic-bezier(.2,.7,.3,1)}@media(max-width:540px){.goal-input-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* Animated accents for study statistics */
 .progress-fill,.subject-progress-fill{background:linear-gradient(90deg,#2563eb,#60a5fa);transition:width .65s cubic-bezier(.2,.7,.3,1),background-color .25s;transform-origin:left;}
@@ -2594,7 +2594,7 @@ body.ambient-playing #timer.active .timer-card{animation:ambient-float 7s ease-i
 #timer #quickSubject{border:1px solid #e8c49a99;border-radius:18px;background:#17171780;color:#fff;text-decoration:none;font-size:14px;font-weight:600;padding:8px 13px;min-height:40px;white-space:nowrap}
 #timer #quickSubject:hover,#timer #quickSubject:focus-visible{background:#171717cc;border-color:#e8c49a}
 @media(max-width:850px){#focusSoundToggle{width:max-content;max-width:calc(100vw - 16px);padding:0 13px;font-size:14px;white-space:nowrap}#focusSoundToggle span{display:inline}#timer #quickSubject{min-height:44px}}
-body.dark-mode{--card:rgba(15,16,19,var(--dark-panel-opacity,.45))}
+body.dark-mode{--card:rgba(15,16,19,var(--dark-panel-opacity,.60))}
 body.dark-mode #timer .timer-card{background:var(--card)}
 body.dark-mode #timer .timer-card,body.dark-mode :is(.stat-card,.goal-card,.subjects-card,.weekly-card,.content-card,.settings-card,.calendar-card,.selected-day-card,.subject-library,.history-library){backdrop-filter:blur(var(--dark-panel-blur,8px));-webkit-backdrop-filter:blur(var(--dark-panel-blur,8px))}
 /* Keep dialogs readable independently of decorative panel settings. */
@@ -2605,7 +2605,7 @@ body.dark-mode :is(#subjectDialog,#plannerDialog,#focusSoundPanel){background:rg
 .dark-appearance-controls output{font-variant-numeric:tabular-nums}
 #resetDarkAppearance{border:1px solid var(--border);background:var(--field);color:var(--text);border-radius:10px;min-height:40px;cursor:pointer}
 .appearance-preview{padding:16px;border-radius:12px;background:url('images/morning.webp') center/cover;color:white}
-.appearance-preview>div{display:grid;gap:6px;text-align:center;padding:15px;border-radius:12px;background:rgba(15,16,19,var(--dark-panel-opacity,.45));backdrop-filter:blur(var(--dark-panel-blur,8px));-webkit-backdrop-filter:blur(var(--dark-panel-blur,8px));border:1px solid #ffffff40}
+.appearance-preview>div{display:grid;gap:6px;text-align:center;padding:15px;border-radius:12px;background:rgba(15,16,19,var(--dark-panel-opacity,.60));backdrop-filter:blur(var(--dark-panel-blur,8px));-webkit-backdrop-filter:blur(var(--dark-panel-blur,8px));border:1px solid #ffffff40}
 .appearance-preview span{font-size:28px;font-variant-numeric:tabular-nums}
 /* Balanced appearance settings and theme-aware Focus glass. */
 #timer #quickSubject{min-height:30px;padding:5px 10px;border-radius:9px;font-size:12px;color:#e8c49a;background:#e8c49a14;border-color:#e8c49a70}
@@ -2618,7 +2618,7 @@ body.dark-mode :is(#subjectDialog,#plannerDialog,#focusSoundPanel){background:rg
 .panel-appearance-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}
 .panel-appearance-grid .dark-appearance-controls{margin:0;padding:0;border:0}
 @media(max-width:760px){.panel-appearance-grid{grid-template-columns:1fr;gap:12px}}
-body:not(.dark-mode){--card:rgba(255,255,255,var(--light-panel-opacity,.65))}
+body:not(.dark-mode){--card:rgba(255,255,255,var(--light-panel-opacity,.60))}
 body:not(.dark-mode) :is(.stat-card,.goal-card,.subjects-card,.weekly-card,.content-card,.settings-card,.calendar-card,.selected-day-card,.subject-library,.history-library){backdrop-filter:blur(var(--light-panel-blur,8px));-webkit-backdrop-filter:blur(var(--light-panel-blur,8px))}
 body:not(.dark-mode) #timer .timer-card{--text:#292521;--text-soft:#403a34;--muted:#504940;--faint:#625b53;--field:#ffffff65;--border:#30282040;--primary:#40352b;color:var(--text);background:var(--card);border-color:#ffffff80;text-shadow:none;backdrop-filter:blur(var(--light-panel-blur,8px));-webkit-backdrop-filter:blur(var(--light-panel-blur,8px))}
 body:not(.dark-mode) #timer :is(#timerDisplay,#timerStatus,.timer-message,.setting-group label,.timer-subject label,.card-heading h3){color:#292521;text-shadow:none}
@@ -2629,4 +2629,6 @@ body:not(.dark-mode) #timer .focus-presets button[aria-pressed=true],body:not(.d
 body:not(.dark-mode) #timer #quickSubject{color:#654621;background:#a77b3520;border-color:#a77b3570}
 body:not(.dark-mode).ambient-playing #timer.active #timerDisplay{animation-name:light-timer-glow}
 @keyframes light-timer-glow{0%,100%{text-shadow:none}50%{text-shadow:0 0 12px #a77b3540}}
-.appearance-preview[data-preview-theme=light]>div{background:rgba(255,255,255,var(--light-panel-opacity,.65));color:#292521;backdrop-filter:blur(var(--light-panel-blur,8px));-webkit-backdrop-filter:blur(var(--light-panel-blur,8px))}
+.appearance-preview[data-preview-theme=light]>div{background:rgba(255,255,255,var(--light-panel-opacity,.60));color:#292521;backdrop-filter:blur(var(--light-panel-blur,8px));-webkit-backdrop-filter:blur(var(--light-panel-blur,8px))}
+
+/* Keep backdrop sampling available after entrance animations. */

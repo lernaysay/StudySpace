@@ -2425,7 +2425,7 @@ if (window.visualViewport) {
 // Separate local glass preferences for both themes.
 {
  const opacity=getElement('panelOpacity'),blur=getElement('panelBlur'),preview=document.querySelector('.appearance-preview');
- const defaults={dark:{opacity:45,blur:8},light:{opacity:65,blur:8}};
+ const defaults={dark:{opacity:60,blur:8},light:{opacity:60,blur:8}};
  const prefs=JSON.parse(JSON.stringify(defaults));
  const bounded=(v,min,max,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback;
  for(const theme of ['dark','light']){try{const v=JSON.parse(localStorage.getItem(theme==='dark'?'ssDarkAppearance':'ssLightAppearance')||'{}')||{};prefs[theme]={opacity:bounded(v.opacity,20,90,defaults[theme].opacity),blur:bounded(v.blur,0,20,8)};}catch{}}
