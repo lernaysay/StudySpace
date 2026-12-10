@@ -2559,3 +2559,7 @@ body.ambient-playing #timer.active #startButton:not(:disabled){animation:ambient
 #focusSoundTrack {width:100%;min-width:0;box-sizing:border-box}
 #focusSoundPanel .lounge-tabs button {cursor:pointer;min-height:40px}
 #focusSoundPanel .lounge-content {gap:10px}
+
+/* Only the sound waves change with the music source. */
+body[data-music-source="spotify"] .ambient-wave i{background:#1DB954}
+body[data-music-source="youtube"] .ambient-wave i{background:#FF0000}

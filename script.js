@@ -2261,8 +2261,24 @@ if (window.visualViewport) {
     let audible = false;
     let source = 'ambient';
     const external = getElement('loungeExternal'), ambient = getElement('loungeAmbient'), player = getElement('loungePlayer'), link = getElement('loungeUrl'), externalStatus = getElement('loungeStatus'), externalMotion = getElement('loungeMotion');
-    let externalActive = false;
-    function syncMotion(){ document.body.classList.toggle('ambient-playing', motion.checked && !appContainer.hidden && (source === "ambient" ? audible && !audio.paused : externalActive && externalMotion.checked)); }
+    let externalActive = false, externalPlaying = false, externalGeneration = 0, externalController = null;
+    const apiPromises = {};
+    function playerAPI(kind){
+        if(apiPromises[kind]) return apiPromises[kind];
+        apiPromises[kind] = new Promise((resolve,reject)=>{
+            const ready = kind==='spotify' ? 'onSpotifyIframeApiReady' : 'onYouTubeIframeAPIReady';
+            if(kind==='youtube' && window.YT?.Player){resolve(window.YT);return;}
+            const previous=window[ready];
+            window[ready]=api=>{try{previous?.(api);}finally{resolve(kind==='spotify'?api:window.YT);}};
+            const script=document.createElement('script');
+            script.src=kind==='spotify'?'https://open.spotify.com/embed/iframe-api/v1':'https://www.youtube.com/iframe_api';
+            script.onerror=()=>reject(new Error('Player API unavailable'));
+            document.head.append(script);
+            setTimeout(()=>reject(new Error('Player API timed out')),15000);
+        }).catch(error=>{delete apiPromises[kind];throw error;});
+        return apiPromises[kind];
+    }
+    function syncMotion(){ document.body.dataset.musicSource=source; document.body.classList.toggle('ambient-playing', motion.checked && !appContainer.hidden && (source === "ambient" ? audible && !audio.paused : externalActive && (externalPlaying || externalMotion.checked))); }
     function stopMotion(){ audible=false; syncMotion(); }
     audio.addEventListener('playing',()=>{audible=true;syncMotion();});
     ['pause','ended','waiting','error','emptied'].forEach(event=>audio.addEventListener(event,stopMotion));
@@ -2295,7 +2311,7 @@ if (window.visualViewport) {
     audio.addEventListener('pause',()=>{play.textContent='Play';toggle.classList.remove('sound-playing');status.textContent='Paused';});
     audio.addEventListener('error',()=>{status.textContent='Audio could not load. Try another sound.';});
     volume.addEventListener('input',setVolume);
-    function stopExternal(){ player.replaceChildren(); externalActive=false; externalMotion.checked=false; syncMotion(); }
+    function stopExternal(){ ++externalGeneration; try{externalController?.destroy();}catch{} externalController=null; player.replaceChildren(); externalActive=false; externalPlaying=false; externalMotion.checked=false; syncMotion(); }
     function embedUrl(raw, kind){
         const u=new URL(raw); if(u.protocol!=='https:') throw Error('Use an HTTPS music link.');
         if(kind==='spotify'){
@@ -2311,11 +2327,37 @@ if (window.visualViewport) {
         if(!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) throw Error('Use a YouTube video or playlist link.');
         return 'https://www.youtube.com/embed/'+id;
     }
-    function loadExternal(raw){
+    async function loadExternal(raw){
         try {
-            const url=embedUrl(raw,source); stopExternal();
-            const frame=document.createElement('iframe'); frame.src=url; frame.title=source==='spotify'?'Spotify player':'YouTube player'; frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture'; frame.allowFullscreen=true; frame.referrerPolicy='strict-origin-when-cross-origin'; frame.className='lounge-frame '+source; player.append(frame); externalActive=true;
-            remember('ssLoungeLink-'+source,raw); externalStatus.textContent='Press play in the official player. Animation can be enabled manually.';
+            const kind=source, url=embedUrl(raw,kind); stopExternal();
+            const generation=externalGeneration;
+            const valid=()=>generation===externalGeneration && source===kind && !appContainer.hidden;
+            const update=playing=>{if(valid()){externalPlaying=playing;syncMotion();}};
+            function fallback(){
+                if(!valid())return;
+                const frame=document.createElement('iframe'); frame.src=url; frame.title=kind==='spotify'?'Spotify player':'YouTube player'; frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture'; frame.allowFullscreen=true; frame.referrerPolicy='strict-origin-when-cross-origin'; frame.className='lounge-frame '+kind; player.replaceChildren(frame);
+                externalStatus.textContent='Automatic detection unavailable. Use the manual animation switch.';
+            }
+            externalActive=true; remember('ssLoungeLink-'+kind,raw);
+            externalStatus.textContent='Loading official player…';
+            try {
+                const api=await playerAPI(kind); if(!valid())return;
+                const mount=document.createElement('div'); player.replaceChildren(mount);
+                if(kind==='spotify'){
+                    const parts=new URL(url).pathname.split('/');
+                    api.createController(mount,{uri:'spotify:'+parts[2]+':'+parts[3],width:'100%',height:352},controller=>{
+                        if(!valid()){controller.destroy();return;}
+                        externalController=controller;
+                        controller.addListener('playback_update',event=>update(event.data.isPaused===false && !event.data.isBuffering));
+                        externalStatus.textContent='Press play. Animations follow playback when supported.';
+                    });
+                }else{
+                    const parsed=new URL(url), list=parsed.searchParams.get('list');
+                    const options={width:'100%',height:200,playerVars:{playsinline:1,origin:location.origin},events:{onReady:()=>{if(valid())externalStatus.textContent='Press play to start animations.';},onStateChange:event=>update(event.data===1),onError:()=>{update(false);if(valid())externalStatus.textContent='Video unavailable or embedding restricted.';}}};
+                    if(list){options.playerVars.listType='playlist';options.playerVars.list=list;}else options.videoId=parsed.pathname.split('/').pop();
+                    externalController=new api.Player(mount,options);
+                }
+            }catch{fallback();}
         } catch(e){externalStatus.textContent=e.message;}
     }
     function switchSource(next){
