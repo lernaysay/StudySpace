@@ -7,7 +7,11 @@ const db = createClient('https://ujzctrslercjyudbgyis.supabase.co', 'sb_publisha
 let busy = false;
 let recoveryActive = false;
 let recoveryEvent = false;
-db.auth.onAuthStateChange((event) => { if(event === 'PASSWORD_RECOVERY') recoveryEvent = true; });
+let notifyRecovery;
+const recoveryReady = new Promise(resolve => { notifyRecovery = resolve; });
+db.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY' && session) { recoveryEvent = true; notifyRecovery(); }
+});
 function checked(result) { if (result.error) throw result.error; return result.data; }
 function report(error) { console.error(error); alert('Database operation failed: ' + error.message); }
 function uuid() { return crypto.randomUUID(); }
@@ -192,7 +196,7 @@ getElement('forgotPasswordButton').addEventListener('click',()=>{
 getElement('backToLogin').addEventListener('click',()=>{if(!busy) recoveryView('loginForm');});
 getElement('forgotForm').addEventListener('submit',async e=>{
     e.preventDefault(); if(busy)return; busy=true;
-    try { const url=new URL(location.pathname,location.origin); url.searchParams.set('reset','1');
+    try { const url=new URL('index.html', location.href); url.searchParams.set('reset','1');
         checked(await db.auth.resetPasswordForEmail(getElement('resetEmail').value.trim(),{redirectTo:url.href}));
         showAuthMessage('If an account exists for this email, check your inbox for a reset link.');
     } catch(e){showAuthMessage('Unable to send reset link. Please try again later.');} finally{busy=false;}
@@ -2135,7 +2139,11 @@ getElement("historyRange")?.addEventListener("change", displayStudyHistory);
  logoutButton.addEventListener("click", () => setOpen(false));
 })();
 
-(async()=>{busy=true;try {const data=checked(await db.auth.getSession()); if(recoveryEvent || recoveryLink || recoveryMarker) {
+(async()=>{busy=true;try {let data=checked(await db.auth.getSession()); if(recoveryEvent || recoveryLink || recoveryMarker) {
+    if (!recoveryEvent) {
+        await Promise.race([recoveryReady, new Promise(resolve => setTimeout(resolve, 3000))]);
+        data=checked(await db.auth.getSession());
+    }
     if(data.session && recoveryEvent) { recoveryActive=true; recoveryView('newPasswordForm'); }
     else { if(data.session) checked(await db.auth.signOut({scope:'local'})); history.replaceState(null,'',location.pathname); recoveryView('forgotForm'); showAuthMessage('Reset link is invalid or expired. Request a new link.'); }
 } else if(data.session) await enter(data.session.user);} catch(e){showAuthMessage(e.message);} finally{busy=false;}})();
