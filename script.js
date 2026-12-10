@@ -78,7 +78,7 @@ const subjectInitialHoursInput = getElement("subjectInitialHours");
 const subjectInitialMinutesInput = getElement("subjectInitialMinutes");
 const subjectInitialSecondsInput = getElement("subjectInitialSeconds");
 function readInitialHours() {
-    const [h,m,s] = [subjectInitialHoursInput,subjectInitialMinutesInput,subjectInitialSecondsInput].map(field => field.value === "" ? NaN : Number(field.value));
+    const [h,m,s] = [subjectInitialHoursInput,subjectInitialMinutesInput,subjectInitialSecondsInput].map(field => field.validity.badInput ? NaN : Number(field.value));
     if (![h,m,s].every(Number.isInteger) || h < 0 || h > 10000 || m < 0 || m > 59 || s < 0 || s > 59) throw new Error("Enter valid hours, minutes and seconds.");
     return (h * 3600 + m * 60 + s) / 3600;
 }
@@ -861,9 +861,9 @@ if (focusPresets && timerPreset) {
 if (customMinutes) {
     customMinutes.addEventListener("input", updateTimerSettings);
     customSeconds.addEventListener("input", updateTimerSettings);
-    for (const field of [customMinutes, customSeconds]) {
+    for (const field of [customMinutes, customSeconds, subjectInitialHoursInput, subjectInitialMinutesInput, subjectInitialSecondsInput, ...["dailyGoalHours", "dailyGoalMinutes", "weeklyGoalHours", "weeklyGoalMinutes"].map(getElement)]) {
         field.addEventListener("blur", () => {
-            if (field.value !== "" && field.validity.valid) field.value = String(Number(field.value));
+            if (field.validity.valid) field.value = String(Number(field.value));
         });
     }
 }
@@ -2166,6 +2166,10 @@ getElement("studyGoalsForm").addEventListener("submit", async event => {
     const previous = studyGoals;
     studyGoals = { daily, weekly };
     try { await saveSettings(); } catch(e) { studyGoals = previous; setText("studyGoalsMessage", e.message); return; }
+    for (const key of ["daily", "weekly"]) {
+        getElement(key + "GoalHours").value = Math.floor(studyGoals[key] / 60);
+        getElement(key + "GoalMinutes").value = studyGoals[key] % 60;
+    }
     displayDashboard(); displayWeeklySummary();
     setText("studyGoalsMessage", "Your study goals have been saved.");
 });
