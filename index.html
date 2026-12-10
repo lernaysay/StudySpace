@@ -636,15 +636,25 @@
 </main>
 <aside class="focus-sounds" aria-label="Focus sounds">
   <section id="focusSoundPanel" hidden>
-    <div class="focus-sound-heading"><strong>Focus sounds</strong><button id="focusSoundClose" type="button" aria-label="Close focus sounds">×</button></div>
+    <div class="focus-sound-heading"><div><strong>Music Lounge</strong><small>Your space, your sound.</small></div><button id="focusSoundClose" type="button" aria-label="Close focus sounds">×</button></div>
+    <div class="lounge-tabs" role="group" aria-label="Music source"><button type="button" data-source="ambient" aria-pressed="true">Ambient</button><button type="button" data-source="spotify" aria-pressed="false">Spotify</button><button type="button" data-source="youtube" aria-pressed="false">YouTube</button></div>
+    <div id="loungeAmbient" class="lounge-content">
     <label for="focusSoundTrack">Sound</label>
     <select id="focusSoundTrack"><option value="0">Midnight Lo-fi</option><option value="1">Rainy Night</option><option value="2">Morning Piano</option><option value="3">Quiet Library</option></select>
     <div class="focus-sound-controls"><button id="focusSoundPrev" type="button" aria-label="Previous sound">⏮</button><button id="focusSoundPlay" type="button">Play</button><button id="focusSoundNext" type="button" aria-label="Next sound">⏭</button></div>
     <label for="focusSoundVolume">Volume <span id="focusSoundPercent">35%</span></label>
     <input id="focusSoundVolume" type="range" min="0" max="100" value="35"/>
     <small id="focusSoundStatus" role="status">Loops continuously · Off by default</small>
+    </div>
+    <div id="loungeExternal" class="lounge-content" hidden>
+      <div id="loungePlayer"></div>
+      <form id="loungeForm"><label for="loungeUrl">Your music link</label><input id="loungeUrl" type="url" placeholder="Paste a music link" required><button type="submit">Load</button></form>
+      <small id="loungeStatus" role="status"></small>
+      <button id="loungeStop" type="button">Stop external player</button>
+      <label class="lounge-motion"><span>Ambient animation (manual)</span><input id="loungeMotion" type="checkbox"></label>
+    </div>
   </section>
-  <button id="focusSoundToggle" type="button" aria-controls="focusSoundPanel" aria-expanded="false" aria-label="Open focus sounds">♫ <span>Focus sounds</span></button>
+  <button id="focusSoundToggle" type="button" aria-controls="focusSoundPanel" aria-expanded="false" aria-label="Open music lounge">♫ <span>Music Lounge</span></button>
   <audio id="focusSoundAudio" preload="none" loop></audio>
 </aside>
 </div>

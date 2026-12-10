@@ -2259,7 +2259,10 @@ if (window.visualViewport) {
     const files = ['midnight','rain','piano','library'];
     const motion = getElement('ambientMotion');
     let audible = false;
-    function syncMotion(){ document.body.classList.toggle('ambient-playing', audible && motion.checked && !appContainer.hidden && !audio.paused); }
+    let source = 'ambient';
+    const external = getElement('loungeExternal'), ambient = getElement('loungeAmbient'), player = getElement('loungePlayer'), link = getElement('loungeUrl'), externalStatus = getElement('loungeStatus'), externalMotion = getElement('loungeMotion');
+    let externalActive = false;
+    function syncMotion(){ document.body.classList.toggle('ambient-playing', motion.checked && !appContainer.hidden && (source === "ambient" ? audible && !audio.paused : externalActive && externalMotion.checked)); }
     function stopMotion(){ audible=false; syncMotion(); }
     audio.addEventListener('playing',()=>{audible=true;syncMotion();});
     ['pause','ended','waiting','error','emptied'].forEach(event=>audio.addEventListener(event,stopMotion));
@@ -2278,9 +2281,9 @@ if (window.visualViewport) {
     panel.addEventListener('keydown',e=>{if(e.key==='Escape'){open(false);toggle.focus();}});
     async function start(){
         const token=++request;
-        if(!currentUser)return;
+        if(!currentUser || source !== "ambient")return;
         if(!audio.getAttribute('src')) audio.src='audio/'+files[Number(track.value)]+'.mp3';
-        try { await audio.play(); if(token===request && currentUser) status.textContent='Playing · Loops continuously'; else if(!currentUser) audio.pause(); }
+        try { await audio.play(); if(token===request && currentUser) status.textContent='Playing · Loops continuously'; else if(!currentUser || source !== "ambient") audio.pause(); }
         catch { if(token===request) status.textContent='Playback unavailable. Tap Play to retry.'; }
     }
     function choose(index){ const playing=!audio.paused; ++request; audio.pause(); track.value=String(index); remember('ssFocusTrack',track.value); audio.src='audio/'+files[index]+'.mp3'; if(playing) start(); else status.textContent='Ready to play'; }
@@ -2292,5 +2295,41 @@ if (window.visualViewport) {
     audio.addEventListener('pause',()=>{play.textContent='Play';toggle.classList.remove('sound-playing');status.textContent='Paused';});
     audio.addEventListener('error',()=>{status.textContent='Audio could not load. Try another sound.';});
     volume.addEventListener('input',setVolume);
-    new MutationObserver(()=>{if(appContainer.hidden){++request;audio.pause();stopMotion();open(false);}}).observe(appContainer,{attributes:true,attributeFilter:['hidden']});
+    function stopExternal(){ player.replaceChildren(); externalActive=false; externalMotion.checked=false; syncMotion(); }
+    function embedUrl(raw, kind){
+        const u=new URL(raw); if(u.protocol!=='https:') throw Error('Use an HTTPS music link.');
+        if(kind==='spotify'){
+            if(u.hostname!=='open.spotify.com') throw Error('Use a Spotify link.');
+            const match=u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(?:embed\/)?(playlist|album|track|artist)\/([A-Za-z0-9]{22})\/?$/);
+            if(!match) throw Error('Use a Spotify playlist, album, artist or track link.');
+            return 'https://open.spotify.com/embed/'+match[1]+'/'+match[2];
+        }
+        if(!['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','youtu.be'].includes(u.hostname)) throw Error('Use a YouTube link.');
+        const list=u.searchParams.get('list');
+        if(list && /^[A-Za-z0-9_-]{10,100}$/.test(list)) return 'https://www.youtube.com/embed/videoseries?list='+list;
+        const id=u.hostname==='youtu.be'?u.pathname.slice(1):u.searchParams.get('v')||u.pathname.match(/^\/(?:live|shorts|embed)\/([A-Za-z0-9_-]+)$/)?.[1];
+        if(!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) throw Error('Use a YouTube video or playlist link.');
+        return 'https://www.youtube.com/embed/'+id;
+    }
+    function loadExternal(raw){
+        try {
+            const url=embedUrl(raw,source); stopExternal();
+            const frame=document.createElement('iframe'); frame.src=url; frame.title=source==='spotify'?'Spotify player':'YouTube player'; frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture'; frame.allowFullscreen=true; frame.referrerPolicy='strict-origin-when-cross-origin'; frame.className='lounge-frame '+source; player.append(frame); externalActive=true;
+            remember('ssLoungeLink-'+source,raw); externalStatus.textContent='Press play in the official player. Animation can be enabled manually.';
+        } catch(e){externalStatus.textContent=e.message;}
+    }
+    function switchSource(next){
+        if(next===source)return; ++request; audio.pause(); stopExternal(); source=next; syncMotion();
+        panel.dataset.source=source; ambient.hidden=source!=='ambient'; external.hidden=source==='ambient';
+        panel.querySelectorAll('[data-source]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.source===source)));
+        if(source!=='ambient'){
+            link.value=stored('ssLoungeLink-'+source,source==='spotify'?'https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn':'https://www.youtube.com/watch?v=jfKfPfyJRdk');
+            externalStatus.textContent='Load a playlist or video to begin.';
+        }
+    }
+    panel.querySelectorAll('[data-source]').forEach(b=>b.addEventListener('click',()=>switchSource(b.dataset.source)));
+    getElement('loungeForm').addEventListener('submit',e=>{e.preventDefault();if(currentUser && source!=='ambient')loadExternal(link.value.trim());});
+    getElement('loungeStop').addEventListener('click',()=>{stopExternal();externalStatus.textContent='Player stopped.';});
+    externalMotion.addEventListener('change',syncMotion);
+    new MutationObserver(()=>{if(appContainer.hidden){++request;audio.pause();stopExternal();switchSource('ambient');stopMotion();open(false);}}).observe(appContainer,{attributes:true,attributeFilter:['hidden']});
 }
