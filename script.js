@@ -2425,10 +2425,10 @@ if (window.visualViewport) {
 // Separate local glass preferences for both themes.
 {
  const opacity=getElement('panelOpacity'),blur=getElement('panelBlur'),preview=document.querySelector('.appearance-preview');
- const defaults={dark:{opacity:60,blur:8},light:{opacity:60,blur:8}};
+ const defaults={dark:{opacity:60,blur:0},light:{opacity:60,blur:0}};
  const prefs=JSON.parse(JSON.stringify(defaults));
  const bounded=(v,min,max,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback;
- for(const theme of ['dark','light']){try{const v=JSON.parse(localStorage.getItem(theme==='dark'?'ssDarkAppearance':'ssLightAppearance')||'{}')||{};prefs[theme]={opacity:bounded(v.opacity,20,90,defaults[theme].opacity),blur:bounded(v.blur,0,20,8)};}catch{}}
+ for(const theme of ['dark','light']){try{const v=JSON.parse(localStorage.getItem(theme==='dark'?'ssDarkAppearance':'ssLightAppearance')||'{}')||{};prefs[theme]={opacity:bounded(v.opacity,20,90,defaults[theme].opacity),blur:bounded(v.blur,0,20,defaults[theme].blur)};}catch{}}
  let selected=document.body.classList.contains('dark-mode')?'dark':'light';
  function apply(){for(const t of ['dark','light']){document.documentElement.style.setProperty(`--${t}-panel-opacity`,prefs[t].opacity/100);document.documentElement.style.setProperty(`--${t}-panel-blur`,prefs[t].blur+'px');}preview.dataset.previewTheme=selected;opacity.value=prefs[selected].opacity;blur.value=prefs[selected].blur;getElement('panelOpacityValue').textContent=opacity.value+'%';getElement('panelBlurValue').textContent=blur.value+'px';document.querySelectorAll('[data-panel-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.panelTheme===selected)));}
  function save(){try{localStorage.setItem(selected==='dark'?'ssDarkAppearance':'ssLightAppearance',JSON.stringify(prefs[selected]));}catch{}apply();}

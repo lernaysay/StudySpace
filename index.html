@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#101113"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>StudySpace - Study Session Tracker</title>
-<link href="style.css?v=appearance-8" rel="stylesheet"/>
+<link href="style.css?v=appearance-9" rel="stylesheet"/>
 </head>
 <body class="dark-mode">
 <div class="auth-screen" id="authScreen">
@@ -580,7 +580,7 @@
 <div class="panel-theme-options" role="group" aria-label="Theme to customize"><button type="button" data-panel-theme="dark" aria-pressed="true">Dark mode</button><button type="button" data-panel-theme="light" aria-pressed="false">Light mode</button></div>
 <div class="panel-appearance-grid"><div class="dark-appearance-controls" id="darkAppearanceControls">
 <label for="panelOpacity">Panel opacity <output id="panelOpacityValue">60%</output></label><input id="panelOpacity" type="range" min="20" max="90" step="5" value="60">
-<label for="panelBlur">Background blur <output id="panelBlurValue">8px</output></label><input id="panelBlur" type="range" min="0" max="20" value="8">
+<label for="panelBlur">Background blur <output id="panelBlurValue">0px</output></label><input id="panelBlur" type="range" min="0" max="20" value="0">
 <button id="resetDarkAppearance" type="button">Reset to default</button><small>Saved separately for each theme on this device.</small></div>
 <div class="appearance-preview" data-preview-theme="dark"><div><strong>Focus timer</strong><span>00:25:00</span><small>Appearance preview</small></div></div></div></div>
 <div class="content-card settings-card settings-wide">
@@ -667,6 +667,6 @@
   <audio id="focusSoundAudio" preload="none" loop></audio>
 </aside>
 </div>
-<script src="script.js?v=appearance-8" type="module"></script>
+<script src="script.js?v=appearance-9" type="module"></script>
 </body>
 </html>
