@@ -2607,3 +2607,26 @@ body.dark-mode :is(#subjectDialog,#plannerDialog,#focusSoundPanel){background:rg
 .appearance-preview{padding:16px;border-radius:12px;background:url('images/morning.webp') center/cover;color:white}
 .appearance-preview>div{display:grid;gap:6px;text-align:center;padding:15px;border-radius:12px;background:rgba(15,16,19,var(--dark-panel-opacity,.45));backdrop-filter:blur(var(--dark-panel-blur,8px));-webkit-backdrop-filter:blur(var(--dark-panel-blur,8px));border:1px solid #ffffff40}
 .appearance-preview span{font-size:28px;font-variant-numeric:tabular-nums}
+/* Balanced appearance settings and theme-aware Focus glass. */
+#timer #quickSubject{min-height:30px;padding:5px 10px;border-radius:9px;font-size:12px;color:#e8c49a;background:#e8c49a14;border-color:#e8c49a70}
+#timer .subject-label-row{margin-bottom:6px;align-items:center}
+#timer .subject-label-row label{margin:0}
+@media(max-width:850px){#timer #quickSubject{min-height:44px;padding:5px 10px}}
+.panel-theme-options{display:flex;gap:8px;margin:10px 0 14px}
+.panel-theme-options button{flex:1;padding:9px;border:1px solid var(--border);border-radius:10px;background:var(--field);color:var(--text);cursor:pointer}
+.panel-theme-options button[aria-pressed=true]{border-color:var(--text);font-weight:600}
+.panel-appearance-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}
+.panel-appearance-grid .dark-appearance-controls{margin:0;padding:0;border:0}
+@media(max-width:760px){.panel-appearance-grid{grid-template-columns:1fr;gap:12px}}
+body:not(.dark-mode){--card:rgba(255,255,255,var(--light-panel-opacity,.65))}
+body:not(.dark-mode) :is(.stat-card,.goal-card,.subjects-card,.weekly-card,.content-card,.settings-card,.calendar-card,.selected-day-card,.subject-library,.history-library){backdrop-filter:blur(var(--light-panel-blur,8px));-webkit-backdrop-filter:blur(var(--light-panel-blur,8px))}
+body:not(.dark-mode) #timer .timer-card{--text:#292521;--text-soft:#403a34;--muted:#504940;--faint:#625b53;--field:#ffffff65;--border:#30282040;--primary:#40352b;color:var(--text);background:var(--card);border-color:#ffffff80;text-shadow:none;backdrop-filter:blur(var(--light-panel-blur,8px));-webkit-backdrop-filter:blur(var(--light-panel-blur,8px))}
+body:not(.dark-mode) #timer :is(#timerDisplay,#timerStatus,.timer-message,.setting-group label,.timer-subject label,.card-heading h3){color:#292521;text-shadow:none}
+body:not(.dark-mode) #timer .card-heading h3::after{background:#30282060}
+body:not(.dark-mode) #timer :is(select,input,.focus-presets button,.timer-controls button:not(#startButton)){background:#ffffff70;color:#292521;border-color:#30282040;color-scheme:light}
+body:not(.dark-mode) #timer select option{background:#fff;color:#292521}
+body:not(.dark-mode) #timer .focus-presets button[aria-pressed=true],body:not(.dark-mode) #timer #startButton{background:#39332e;color:#fff;border-color:#39332e}
+body:not(.dark-mode) #timer #quickSubject{color:#654621;background:#a77b3520;border-color:#a77b3570}
+body:not(.dark-mode).ambient-playing #timer.active #timerDisplay{animation-name:light-timer-glow}
+@keyframes light-timer-glow{0%,100%{text-shadow:none}50%{text-shadow:0 0 12px #a77b3540}}
+.appearance-preview[data-preview-theme=light]>div{background:rgba(255,255,255,var(--light-panel-opacity,.65));color:#292521;backdrop-filter:blur(var(--light-panel-blur,8px));-webkit-backdrop-filter:blur(var(--light-panel-blur,8px))}

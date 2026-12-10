@@ -2422,21 +2422,18 @@ if (window.visualViewport) {
     new MutationObserver(()=>{if(appContainer.hidden){++request;audio.pause();stopExternal();switchSource('ambient');stopMotion();open(false);}}).observe(appContainer,{attributes:true,attributeFilter:['hidden']});
 }
 
-// Local dark appearance preferences, independent of account settings.
+// Separate local glass preferences for both themes.
 {
- const opacity=document.getElementById('panelOpacity'), blur=document.getElementById('panelBlur');
- const defaults={opacity:45,blur:8};
- let saved={};try{saved=JSON.parse(localStorage.getItem('ssDarkAppearance')||'{}')||{};}catch{}
+ const opacity=getElement('panelOpacity'),blur=getElement('panelBlur'),preview=document.querySelector('.appearance-preview');
+ const defaults={dark:{opacity:45,blur:8},light:{opacity:65,blur:8}};
+ const prefs=JSON.parse(JSON.stringify(defaults));
  const bounded=(v,min,max,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback;
- opacity.value=bounded(saved.opacity,20,90,defaults.opacity);blur.value=bounded(saved.blur,0,20,defaults.blur);
- function applyDarkAppearance(save=false){
-  document.documentElement.style.setProperty('--dark-panel-opacity',Number(opacity.value)/100);
-  document.documentElement.style.setProperty('--dark-panel-blur',blur.value+'px');
-  document.getElementById('panelOpacityValue').textContent=opacity.value+'%';
-  document.getElementById('panelBlurValue').textContent=blur.value+'px';
-  if(save)try{localStorage.setItem('ssDarkAppearance',JSON.stringify({opacity:Number(opacity.value),blur:Number(blur.value)}));}catch{}
- }
- opacity.addEventListener('input',()=>applyDarkAppearance(true));blur.addEventListener('input',()=>applyDarkAppearance(true));
- document.getElementById('resetDarkAppearance').addEventListener('click',()=>{opacity.value=defaults.opacity;blur.value=defaults.blur;applyDarkAppearance(true);});
- applyDarkAppearance();
+ for(const theme of ['dark','light']){try{const v=JSON.parse(localStorage.getItem(theme==='dark'?'ssDarkAppearance':'ssLightAppearance')||'{}')||{};prefs[theme]={opacity:bounded(v.opacity,20,90,defaults[theme].opacity),blur:bounded(v.blur,0,20,8)};}catch{}}
+ let selected=document.body.classList.contains('dark-mode')?'dark':'light';
+ function apply(){for(const t of ['dark','light']){document.documentElement.style.setProperty(`--${t}-panel-opacity`,prefs[t].opacity/100);document.documentElement.style.setProperty(`--${t}-panel-blur`,prefs[t].blur+'px');}preview.dataset.previewTheme=selected;opacity.value=prefs[selected].opacity;blur.value=prefs[selected].blur;getElement('panelOpacityValue').textContent=opacity.value+'%';getElement('panelBlurValue').textContent=blur.value+'px';document.querySelectorAll('[data-panel-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.panelTheme===selected)));}
+ function save(){try{localStorage.setItem(selected==='dark'?'ssDarkAppearance':'ssLightAppearance',JSON.stringify(prefs[selected]));}catch{}apply();}
+ document.querySelectorAll('[data-panel-theme]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.panelTheme;apply();}));
+ for(const input of [opacity,blur])input.addEventListener('input',()=>{prefs[selected]={opacity:Number(opacity.value),blur:Number(blur.value)};save();});
+ getElement('resetDarkAppearance').addEventListener('click',()=>{prefs[selected]={...defaults[selected]};save();});
+ let last=document.body.classList.contains('dark-mode');new MutationObserver(()=>{const dark=document.body.classList.contains('dark-mode');if(dark!==last){last=dark;selected=dark?'dark':'light';apply();}}).observe(document.body,{attributes:true,attributeFilter:['class']});apply();
 }

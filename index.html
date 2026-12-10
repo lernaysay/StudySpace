@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#101113"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>StudySpace - Study Session Tracker</title>
-<link href="style.css?v=appearance-6" rel="stylesheet"/>
+<link href="style.css?v=appearance-7" rel="stylesheet"/>
 </head>
 <body class="dark-mode">
 <div class="auth-screen" id="authScreen">
@@ -574,17 +574,15 @@
 <p class="settings-message" id="themeMessage">
                         Dark mode is currently selected.
                     </p>
-<div class="dark-appearance-controls" id="darkAppearanceControls">
-<h4>Dark mode panels</h4>
-<label for="panelOpacity">Panel opacity <output id="panelOpacityValue" for="panelOpacity">45%</output></label>
-<input id="panelOpacity" type="range" min="20" max="90" step="5" value="45">
-<label for="panelBlur">Background blur <output id="panelBlurValue" for="panelBlur">8px</output></label>
-<input id="panelBlur" type="range" min="0" max="20" step="1" value="8">
-<div class="appearance-preview"><div><strong>Focus timer</strong><span>00:25:00</span><small>Appearance preview</small></div></div>
-<button id="resetDarkAppearance" type="button">Reset to default</button>
-<small>Dark mode only. Saved on this device.</small>
 </div>
-</div>
+<div class="content-card settings-card settings-wide">
+<div class="settings-heading"><div class="settings-icon">◐</div><div><h3>Panel Appearance</h3><p>Adjust transparency and blur for each theme.</p></div></div>
+<div class="panel-theme-options" role="group" aria-label="Theme to customize"><button type="button" data-panel-theme="dark" aria-pressed="true">Dark mode</button><button type="button" data-panel-theme="light" aria-pressed="false">Light mode</button></div>
+<div class="panel-appearance-grid"><div class="dark-appearance-controls" id="darkAppearanceControls">
+<label for="panelOpacity">Panel opacity <output id="panelOpacityValue">45%</output></label><input id="panelOpacity" type="range" min="20" max="90" step="5" value="45">
+<label for="panelBlur">Background blur <output id="panelBlurValue">8px</output></label><input id="panelBlur" type="range" min="0" max="20" value="8">
+<button id="resetDarkAppearance" type="button">Reset to default</button><small>Saved separately for each theme on this device.</small></div>
+<div class="appearance-preview" data-preview-theme="dark"><div><strong>Focus timer</strong><span>00:25:00</span><small>Appearance preview</small></div></div></div></div>
 <div class="content-card settings-card settings-wide">
 <div class="settings-heading">
 <div class="settings-icon">▧</div>
@@ -669,6 +667,6 @@
   <audio id="focusSoundAudio" preload="none" loop></audio>
 </aside>
 </div>
-<script src="script.js?v=appearance-6" type="module"></script>
+<script src="script.js?v=appearance-7" type="module"></script>
 </body>
 </html>
