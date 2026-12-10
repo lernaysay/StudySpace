@@ -1,7 +1,20 @@
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const recoveryLink = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
+const recoveryMarker = new URLSearchParams(location.search).get('reset') === '1';
+const db = createClient('https://ujzctrslercjyudbgyis.supabase.co', 'sb_publishable_cEA3YnFwrJJkN23UDk3wtA_cLv-5g00');
+let busy = false;
+let recoveryActive = false;
+let recoveryEvent = false;
+db.auth.onAuthStateChange((event) => { if(event === 'PASSWORD_RECOVERY') recoveryEvent = true; });
+function checked(result) { if (result.error) throw result.error; return result.data; }
+function report(error) { console.error(error); alert('Database operation failed: ' + error.message); }
+function uuid() { return crypto.randomUUID(); }
 
 let currentUser = null;
 let subjects = [];
 let studySessions = [];
+let studyGoals = { daily: 180, weekly: 1260 };
+function validGoal(value, max) { return Number.isInteger(value) && value >= 1 && value <= max; }
 
 let timerInterval = null;
 let timerStatus = "stopped";
@@ -37,6 +50,7 @@ const logoutButton = getElement("logoutButton");
 const timerPreset = getElement("timerPreset");
 const customDurationGroup = getElement("customDurationGroup");
 const customMinutes = getElement("customMinutes");
+const customSeconds = getElement("customSeconds");
 const timerSubject = getElement("timerSubject");
 const timerDisplay = getElement("timerDisplay");
 const timerStatusText = getElement("timerStatus");
@@ -55,11 +69,9 @@ const subjectInitialHoursInput = getElement("subjectInitialHours");
 const subjectExamDateInput = getElement("subjectExamDate");
 const subjectNotesInput = getElement("subjectNotes");
 
-const subjectList = getElement("subjectList");
 const allSubjectsList = getElement("allSubjectsList");
 const subjectsCount = getElement("subjectsCount");
 const message = getElement("message");
-const showAddSubjectButton = getElement("showAddSubjectButton");
 
 function showAuthMessage(text) {
     if (authMessage) {
@@ -67,77 +79,36 @@ function showAuthMessage(text) {
     }
 }
 
-function getStoredUsers() {
-    try {
-        const users = JSON.parse(
-            localStorage.getItem("studySpaceUsers") || "[]"
-        );
-
-        return Array.isArray(users) ? users : [];
-    } catch (error) {
-        return [];
-    }
+async function loadUserData(user) {
+    const [a,b,c] = await Promise.all([
+        db.from('subjects').select('*').eq('user_id',user.uid),
+        db.from('study_sessions').select('*').eq('user_id',user.uid),
+        db.from('user_settings').select('*').eq('user_id',user.uid).maybeSingle()
+    ]);
+    subjects = checked(a).map(x=>normalizeSubject({id:x.id,name:x.name,goalHours:x.goal_hours,initialHours:x.initial_hours,examDate:x.exam_date,notes:x.notes}));
+    studySessions = checked(b).map(x=>({id:x.id,subjectId:x.subject_id,subjectName:x.subject_name,startTime:x.started_at,endTime:x.studied_at,durationMs:x.duration_seconds*1000}));
+    const settings=checked(c);
+    studyGoals={daily:settings?.daily_goal ?? 180,weekly:settings?.weekly_goal ?? 1260};
+    localStorage.setItem('studySpaceThemeV5',settings?.theme ?? 'dark');
+    localStorage.setItem('studySpaceBackground',settings?.wallpaper === 'morning' ? 'nature':'space');
+    localStorage.setItem('studySpaceMidnightWallpaperV1','1');
 }
-
-function saveStoredUsers(users) {
-    localStorage.setItem("studySpaceUsers", JSON.stringify(users));
-}
-
-function getUserDataKey(userId) {
-    return `studySpaceData_${userId}`;
-}
-
-function loadUserData(user) {
-    const key = getUserDataKey(user.uid);
-
-    try {
-        const data = JSON.parse(localStorage.getItem(key) || "{}");
-
-        subjects = Array.isArray(data.subjects)
-            ? data.subjects.map(normalizeSubject)
-            : [];
-
-        studySessions = Array.isArray(data.studySessions)
-            ? data.studySessions.filter(isValidSession)
-            : [];
-    } catch (error) {
-        console.error("Could not load user data:", error);
-        subjects = [];
-        studySessions = [];
-    }
-}
-
-function saveUserData() {
+async function saveSettings() {
     if (!currentUser) return;
-
-    const data = {
-        subjects,
-        studySessions
-    };
-
-    try {
-        localStorage.setItem(
-            getUserDataKey(currentUser.uid),
-            JSON.stringify(data)
-        );
-    } catch (error) {
-        console.error("Could not save user data:", error);
-        alert("Could not save your data. Your browser storage may be full.");
-    }
+    checked(await db.from('user_settings').upsert({user_id:currentUser.uid,daily_goal:studyGoals.daily,weekly_goal:studyGoals.weekly,theme:localStorage.getItem('studySpaceThemeV5') || 'dark',wallpaper:localStorage.getItem('studySpaceBackground')==='nature'?'morning':'midnight'}));
 }
-
-function saveSubjects() {
-    saveUserData();
+async function enter(user) {
+    const name=user.user_metadata?.full_name || 'Student';
+    checked(await db.from('profiles').upsert({id:user.id,full_name:name}));
+    await showApp({uid:user.id,displayName:name,email:user.email});
 }
-
-function saveSessions() {
-    saveUserData();
-}
-
-function showApp(user) {
+async function showApp(user) {
+    await loadUserData(user);
     currentUser = user;
-
-    loadUserData(user);
+    if (studySpaceInitialized) { initializeTheme(); initializeBackground(); }
+    getElement("dailyGoalMinutes").value = studyGoals.daily;
+    getElement("weeklyGoalMinutes").value = studyGoals.weekly;
+    setText("studyGoalsMessage", "");
 
     if (authScreen) authScreen.hidden = true;
     if (appContainer) appContainer.hidden = false;
@@ -147,6 +118,7 @@ function showApp(user) {
 
     if (profileName) {
         profileName.textContent = user.displayName || "Student";
+        getElement("profileInitial").textContent = (user.displayName || "Student").trim().charAt(0).toUpperCase() || "S";
     }
 
     if (profileEmail) {
@@ -170,6 +142,8 @@ function showLoginScreen() {
 
     if (loginForm) loginForm.hidden = false;
     if (registerForm) registerForm.hidden = true;
+    getElement("forgotForm").hidden = true;
+    getElement("newPasswordForm").hidden = true;
 
     if (loginForm) loginForm.reset();
     if (registerForm) registerForm.reset();
@@ -181,6 +155,7 @@ if (showRegisterButton) {
     showRegisterButton.addEventListener("click", () => {
         loginForm.hidden = true;
         registerForm.hidden = false;
+
         showAuthMessage("");
     });
 }
@@ -189,89 +164,55 @@ if (showLoginButton) {
     showLoginButton.addEventListener("click", () => {
         registerForm.hidden = true;
         loginForm.hidden = false;
+
         showAuthMessage("");
     });
 }
 
-if (registerForm) {
-    registerForm.addEventListener("submit", event => {
-        event.preventDefault();
-        showAuthMessage("");
-
-        const name = registerName.value.trim();
-        const email = registerEmail.value.trim().toLowerCase();
-        const password = registerPassword.value;
-
-        if (!name || !email || !password) {
-            showAuthMessage("Please complete all fields.");
-            return;
-        }
-
-        if (password.length < 6) {
-            showAuthMessage("Password must be at least 6 characters.");
-            return;
-        }
-
-        const users = getStoredUsers();
-
-        if (users.some(user => user.email === email)) {
-            showAuthMessage("This email is already registered.");
-            return;
-        }
-
-        const newUser = {
-            uid: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-            displayName: name,
-            email,
-            password
-        };
-
-        users.push(newUser);
-
-        try {
-            saveStoredUsers(users);
-
-            showApp({
-                uid: newUser.uid,
-                displayName: newUser.displayName,
-                email: newUser.email
-            });
-        } catch (error) {
-            console.error("Registration error:", error);
-            showAuthMessage("Could not create your account. Please try again.");
-        }
-    });
+function recoveryView(form) {
+    for (const id of ['loginForm','registerForm','forgotForm','newPasswordForm']) getElement(id).hidden = id !== form;
+    authScreen.hidden = false; appContainer.hidden = true; showAuthMessage('');
 }
-
-if (loginForm) {
-    loginForm.addEventListener("submit", event => {
-        event.preventDefault();
-        showAuthMessage("");
-
-        const email = loginEmail.value.trim().toLowerCase();
-        const password = loginPassword.value;
-
-        const users = getStoredUsers();
-
-        const user = users.find(item =>
-            item.email === email && item.password === password
-        );
-
-        if (!user) {
-            showAuthMessage("Email or password is incorrect.");
-            return;
-        }
-
-        showApp({
-            uid: user.uid,
-            displayName: user.displayName,
-            email: user.email
-        });
-    });
+getElement('forgotPasswordButton').addEventListener('click',()=>{
+    if(busy)return; getElement('resetEmail').value=loginEmail.value; recoveryView('forgotForm'); getElement('resetEmail').focus();
+});
+getElement('backToLogin').addEventListener('click',()=>{if(!busy) recoveryView('loginForm');});
+getElement('forgotForm').addEventListener('submit',async e=>{
+    e.preventDefault(); if(busy)return; busy=true;
+    try { const url=new URL(location.pathname,location.origin); url.searchParams.set('reset','1');
+        checked(await db.auth.resetPasswordForEmail(getElement('resetEmail').value.trim(),{redirectTo:url.href}));
+        showAuthMessage('If an account exists for this email, check your inbox for a reset link.');
+    } catch(e){showAuthMessage('Unable to send reset link. Please try again later.');} finally{busy=false;}
+});
+async function finishRecovery(message) {
+    checked(await db.auth.signOut({scope:'local'})); recoveryActive=false;
+    history.replaceState(null,'',location.pathname); getElement('newPasswordForm').reset(); showLoginScreen(); showAuthMessage(message);
 }
-
+getElement('newPasswordForm').addEventListener('submit',async e=>{
+    e.preventDefault(); if(busy || !recoveryActive)return; busy=true;
+    try { const password=getElement('newPassword').value;
+        if(password.length<6 || password!==getElement('newPasswordConfirm').value) throw new Error('Enter matching passwords of at least 6 characters.');
+        checked(await db.auth.updateUser({password})); await finishRecovery('Password updated. Sign in with your new password.');
+    } catch(e){showAuthMessage(e.message);} finally{busy=false;}
+});
+getElement('cancelRecovery').addEventListener('click',async()=>{if(busy)return;busy=true;try{await finishRecovery('Password reset cancelled.');}catch(e){showAuthMessage(e.message);}finally{busy=false;}});
+registerForm.addEventListener('submit', async event => {
+    event.preventDefault(); if(busy)return; busy=true;
+    try {
+        const name=registerName.value.trim(), email=registerEmail.value.trim(), password=registerPassword.value;
+        if(!name || password.length<6 || password!==getElement('confirmPassword').value) throw new Error('Enter your name and matching passwords of at least 6 characters.');
+        const data=checked(await db.auth.signUp({email,password,options:{data:{full_name:name}}}));
+        if(data.session) await enter(data.user); else showAuthMessage('Check your email to confirm your account, then sign in.');
+    } catch(e){showAuthMessage(e.message);} finally{busy=false;}
+});
+loginForm.addEventListener('submit', async event => {
+    event.preventDefault(); if(busy)return; busy=true;
+    try { const data=checked(await db.auth.signInWithPassword({email:loginEmail.value.trim(),password:loginPassword.value})); await enter(data.user); }
+    catch(e){showAuthMessage(e.message);} finally{busy=false;}
+});
 if (logoutButton) {
-    logoutButton.addEventListener("click", () => {
+    logoutButton.addEventListener("click", async () => {
+        if(busy || sessionSaving) return; 
         if (timerStatus !== "stopped" || elapsedSeconds > 0) {
             const confirmed = confirm(
                 "You have an unsaved timer. Are you sure you want to log out?"
@@ -280,6 +221,7 @@ if (logoutButton) {
             if (!confirmed) return;
         }
 
+        try { checked(await db.auth.signOut()); } catch(e) { report(e); return; }
         clearInterval(timerInterval);
         timerInterval = null;
 
@@ -335,18 +277,15 @@ function formatTimerTime(totalSeconds) {
         return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
     }
 
-    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    return `00:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function formatReadableTime(milliseconds) {
-    const totalMinutes = Math.floor(
-        Math.max(0, Number(milliseconds) || 0) / 60000
-    );
-
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-
-    return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+    const total = Math.floor(Math.max(0, Number(milliseconds) || 0) / 1000);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor(total % 3600 / 60);
+    const seconds = total % 60;
+    return [hours ? `${hours}h` : '', minutes ? `${minutes}m` : '', seconds || !total ? `${seconds}s` : ''].filter(Boolean).join(' ');
 }
 
 function getLocalDateKey(date) {
@@ -569,7 +508,7 @@ function getExamCountdown(examDate) {
 }
 
 function displaySubjects() {
-    if (!timerSubject || !subjectList || !allSubjectsList) return;
+    if (!timerSubject || !allSubjectsList) return;
 
     const previousSelection = timerSubject.value;
 
@@ -587,12 +526,9 @@ function displaySubjects() {
         timerSubject.value = previousSelection;
     }
 
-    subjectList.innerHTML = "";
     allSubjectsList.innerHTML = "";
 
     if (subjects.length === 0) {
-        subjectList.innerHTML =
-            '<p class="empty-message">No subjects added yet. Click Add Subject to get started.</p>';
 
         allSubjectsList.innerHTML =
             '<p class="empty-message">No subjects added yet.</p>';
@@ -644,6 +580,7 @@ function displaySubjects() {
         const progressFill = document.createElement("div");
         progressFill.className = "subject-progress-fill";
         progressFill.style.width = `${percentage}%`;
+        progressFill.classList.toggle("is-complete", percentage >= 100);
 
         progressBar.appendChild(progressFill);
         progress.append(progressInfo, progressBar);
@@ -674,22 +611,7 @@ function displaySubjects() {
         item.append(details, deleteButton);
         allSubjectsList.appendChild(item);
 
-        const quickItem = document.createElement("div");
-        quickItem.className = "subject-item";
 
-        const quickDetails = document.createElement("div");
-        quickDetails.className = "subject-details";
-
-        const quickTitle = document.createElement("h4");
-        quickTitle.textContent = subject.name;
-
-        const quickTime = document.createElement("p");
-        quickTime.textContent =
-            `${formatReadableTime(studyTime)} / ${subject.goalHours}h goal`;
-
-        quickDetails.append(quickTitle, quickTime);
-        quickItem.appendChild(quickDetails);
-        subjectList.appendChild(quickItem);
     });
 
     if (subjectsCount) {
@@ -698,7 +620,7 @@ function displaySubjects() {
     }
 }
 
-function addSubject(name, goalHours, initialHours, examDate, notes) {
+async function addSubject(name, goalHours, initialHours, examDate, notes) {
     const cleanName = name.trim();
 
     if (!cleanName) return "Please enter a subject name.";
@@ -726,7 +648,7 @@ function addSubject(name, goalHours, initialHours, examDate, notes) {
     }
 
     const subject = {
-        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        id: uuid(),
         name: cleanName,
         goalHours,
         initialHours,
@@ -734,8 +656,8 @@ function addSubject(name, goalHours, initialHours, examDate, notes) {
         notes: notes.trim()
     };
 
+    try { checked(await db.from('subjects').insert({id:subject.id,user_id:currentUser.uid,name:subject.name,goal_hours:goalHours,initial_hours:initialHours,exam_date:examDate||null,notes:subject.notes})); } catch(e){return e.message;}
     subjects.push(subject);
-    saveSubjects();
 
     displaySubjects();
     displayDashboard();
@@ -745,10 +667,11 @@ function addSubject(name, goalHours, initialHours, examDate, notes) {
 }
 
 if (subjectForm) {
-    subjectForm.addEventListener("submit", event => {
+    subjectForm.addEventListener("submit", async event => {
         event.preventDefault();
 
-        const result = addSubject(
+        if(busy)return; busy=true;
+        const result = await addSubject(
             subjectNameInput.value,
             Number(subjectGoalInput.value),
             Number(subjectInitialHoursInput.value),
@@ -756,6 +679,7 @@ if (subjectForm) {
             subjectNotesInput.value
         );
 
+        busy=false;
         if (message) {
             message.textContent = result || "Subject added successfully.";
         }
@@ -768,14 +692,9 @@ if (subjectForm) {
     });
 }
 
-if (showAddSubjectButton) {
-    showAddSubjectButton.addEventListener("click", () => {
-        showPage("subjects");
-        if (subjectNameInput) subjectNameInput.focus();
-    });
-}
 
-function deleteSubject(subjectId) {
+
+async function deleteSubject(subjectId) {
     if (selectedSubject === subjectId && timerStatus !== "stopped") {
         alert("Save or reset the current session before deleting this subject.");
         return;
@@ -783,8 +702,9 @@ function deleteSubject(subjectId) {
 
     if (!confirm("Are you sure you want to delete this subject?")) return;
 
+    try { checked(await db.from('subjects').delete().eq('id',subjectId).eq('user_id',currentUser.uid)); } catch(e){report(e);return;}
     subjects = subjects.filter(subject => subject.id !== subjectId);
-    saveSubjects();
+    studySessions.forEach(x=>{if(x.subjectId===subjectId)x.subjectId=null;});
 
     displaySubjects();
     displayDashboard();
@@ -801,11 +721,12 @@ function getSelectedDuration() {
     if (timerPreset.value === "custom") {
         const minutes = Number(customMinutes.value);
 
-        if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) {
+        const seconds = Number(customSeconds.value);
+        if (customMinutes.validity.badInput || customSeconds.validity.badInput || !Number.isInteger(minutes) || !Number.isInteger(seconds) || minutes < 0 || minutes > 600 || seconds < 0 || seconds > 59 || minutes * 60 + seconds < 1 || minutes * 60 + seconds > 36000) {
             return false;
         }
 
-        return minutes * 60;
+        return minutes * 60 + seconds;
     }
 
     const duration = Number(timerPreset.value);
@@ -833,7 +754,7 @@ function updateTimerSettings() {
     if (duration === false) {
         if (timerMessage) {
             timerMessage.textContent =
-                "Please enter a duration between 1 and 600 minutes.";
+                "Enter a duration from 1 second to 600 minutes.";
         }
         return;
     }
@@ -846,7 +767,7 @@ function updateTimerSettings() {
     if (timerMessage) {
         timerMessage.textContent = timerType === "countup"
             ? "Count up is ready. Study for as long as you need."
-            : `Your ${duration / 60}-minute timer is ready.`;
+            : `Your ${formatReadableTime(duration * 1000)} timer is ready.`;
     }
 }
 
@@ -855,7 +776,8 @@ if (timerPreset) {
 }
 
 if (customMinutes) {
-    customMinutes.addEventListener("change", updateTimerSettings);
+    customMinutes.addEventListener("input", updateTimerSettings);
+    customSeconds.addEventListener("input", updateTimerSettings);
 }
 
 function updateTimerRing() {
@@ -924,7 +846,7 @@ function updateTimerDisplay() {
     }
 
     if (customMinutes) {
-        customMinutes.disabled =
+        customSeconds.disabled = customMinutes.disabled =
             timerStatus === "running" || timerStatus === "paused";
     }
 
@@ -951,16 +873,13 @@ function updateRunningTimer() {
 
         if (remainingSeconds <= 0) {
             remainingSeconds = 0;
+            elapsedSeconds = totalDurationSeconds;
             clearInterval(timerInterval);
             timerInterval = null;
             runStartedAt = null;
             timerStatus = "finished";
 
-            if (timerMessage) {
-                timerMessage.textContent =
-                    "Your timer is complete. Save your session to add it to your history.";
-            }
-
+            saveCurrentSession(true);
             updateTimerDisplay();
             return;
         }
@@ -999,7 +918,7 @@ function startTimer() {
     if (duration === false) {
         if (timerMessage) {
             timerMessage.textContent =
-                "Please enter a valid custom duration (1 to 600 minutes).";
+                "Enter a duration from 1 second to 600 minutes.";
         }
         return;
     }
@@ -1031,7 +950,7 @@ function pauseTimer() {
 
     updateRunningTimer();
 
-    if (timerStatus === "finished") return;
+    if (timerStatus !== "running") return;
 
     clearInterval(timerInterval);
     timerInterval = null;
@@ -1046,9 +965,12 @@ function pauseTimer() {
     updateTimerDisplay();
 }
 
-function saveCurrentSession() {
+let sessionSaving=false;
+async function saveCurrentSession(automatic = false) {
+    if(sessionSaving)return;
     if (timerStatus === "running") {
         updateRunningTimer();
+        if (timerStatus !== "running") return;
     }
 
     if (!selectedSubject || elapsedSeconds <= 0) {
@@ -1077,7 +999,7 @@ function saveCurrentSession() {
         new Date(endTime.getTime() - elapsedSeconds * 1000);
 
     const session = {
-        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        id: uuid(),
         subjectId: subject.id,
         subjectName: subject.name,
         startTime: startTime.toISOString(),
@@ -1085,8 +1007,10 @@ function saveCurrentSession() {
         durationMs: elapsedSeconds * 1000
     };
 
+    sessionSaving=true;
+    try { checked(await db.from('study_sessions').insert({id:session.id,user_id:currentUser.uid,subject_id:subject.id,subject_name:subject.name,started_at:session.startTime,studied_at:session.endTime,duration_seconds:elapsedSeconds,session_type:timerType})); }
+    catch(e){setText('timerMessage','Could not save: '+e.message);return;} finally{sessionSaving=false;}
     studySessions.push(session);
-    saveSessions();
 
     clearInterval(timerInterval);
     timerInterval = null;
@@ -1113,7 +1037,9 @@ function saveCurrentSession() {
 
     if (timerMessage) {
         timerMessage.textContent =
-            "Your study session has been saved successfully.";
+            automatic === true
+                ? "Time completed! Your study session was saved automatically."
+                : "Your study session has been saved successfully.";
     }
 
     refreshAllDisplays();
@@ -1154,7 +1080,7 @@ if (pauseButton) {
 }
 
 if (saveSessionButton) {
-    saveSessionButton.addEventListener("click", saveCurrentSession);
+    saveSessionButton.addEventListener("click", () => saveCurrentSession());
 }
 
 if (resetButton) {
@@ -1266,10 +1192,11 @@ function displayDashboard() {
     setText("weeklyFocusStat", formatReadableTime(weeklyTotal));
     setText("weeklyPreviewTime", formatReadableTime(weeklyTotal));
 
-    const dailyGoal = 3 * 3600000;
+    const dailyGoal = studyGoals.daily * 60000;
+    setText("dailyGoalTarget", `/ ${formatReadableTime(dailyGoal)}`);
 
     const percentage = Math.min(
-        Math.round(todayTotal / dailyGoal * 100),
+        Math.floor(todayTotal / dailyGoal * 100),
         100
     );
 
@@ -1279,7 +1206,8 @@ function displayDashboard() {
     const progressBar = getElement("goalProgressBar");
 
     if (progressBar) {
-        progressBar.style.width = `${percentage}%`;
+        progressBar.style.width = `${Math.min(100, todayTotal / dailyGoal * 100)}%`;
+        progressBar.classList.toggle("is-complete", todayTotal >= dailyGoal);
     }
 
     const description = document.querySelector(".goal-description");
@@ -1303,19 +1231,55 @@ function displayStudyHistory() {
     const list = getElement("studyHistoryList");
     if (!list) return;
 
+    const openDates = new Set([...list.querySelectorAll("details[open]")].map(el => el.dataset.date));
     list.innerHTML = "";
 
-    const sorted = [...studySessions].sort(
+    const query = (getElement("historySearch")?.value || "").trim().toLowerCase();
+    const range = getElement("historyRange")?.value || "all";
+    const now = new Date();
+    const sorted = studySessions.filter(session => {
+        const date = getSessionDate(session);
+        const matches = (session.subjectName || "Unknown subject").toLowerCase().includes(query);
+        return matches && (range === "all" || (date && (range === "today" ? getLocalDateKey(date) === getLocalDateKey(now) : range === "week" ? date >= getWeekStart(now) && date <= now : date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear())));
+    }).sort(
         (a, b) => new Date(b.endTime) - new Date(a.endTime)
     );
 
     if (sorted.length === 0) {
         list.innerHTML =
-            '<p class="empty-message">Your saved sessions will appear here.</p>';
+            query ? '<p class="empty-message">No matching sessions.</p>' : '<p class="empty-message">Your saved sessions will appear here.</p>';
         return;
     }
 
+    const groups = new Map();
     sorted.forEach(session => {
+        const date = getSessionDate(session);
+        const key = date ? getLocalDateKey(date) : "unknown";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(session);
+    });
+    for (const [key, sessions] of groups) {
+        const group = document.createElement("details");
+        group.className = "history-day";
+        group.dataset.date = key;
+        group.open = openDates.has(key) || Boolean(query);
+        const summary = document.createElement("summary");
+        const heading = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = getSessionDate(sessions[0])?.toLocaleDateString(undefined, {weekday:"long", month:"long", day:"numeric", year:"numeric"}) || "Unknown date";
+        const count = document.createElement("small");
+        count.textContent = `${sessions.length} saved session${sessions.length === 1 ? "" : "s"}`;
+        heading.append(name, count);
+        const total = document.createElement("strong");
+        total.className = "history-day-total";
+        total.textContent = formatReadableTime(sessions.reduce((sum, session) => sum + getSessionDuration(session), 0));
+        summary.append(heading, total);
+        group.append(summary);
+        const entries = document.createElement("div");
+        entries.className = "history-day-entries";
+        group.append(entries);
+        list.append(group);
+        sessions.forEach(session => {
         const item = document.createElement("div");
         item.className = "history-item";
 
@@ -1327,8 +1291,9 @@ function displayStudyHistory() {
         const date = document.createElement("p");
         const sessionDate = getSessionDate(session);
 
+        const start = session.startTime ? new Date(session.startTime) : null;
         date.textContent = sessionDate
-            ? sessionDate.toLocaleString()
+            ? `${start && !Number.isNaN(start.getTime()) ? start.toLocaleTimeString() + " – " : ""}${sessionDate.toLocaleTimeString()}`
             : "Unknown date";
 
         details.append(title, date);
@@ -1350,20 +1315,18 @@ function displayStudyHistory() {
 
         actions.append(duration, deleteButton);
         item.append(details, actions);
-        list.appendChild(item);
+        entries.appendChild(item);
     });
+    }
 }
 
-function deleteStudySession(sessionId) {
+async function deleteStudySession(sessionId) {
     if (!confirm(
         "Are you sure you want to delete this study session? This action cannot be undone."
     )) return;
 
-    studySessions = studySessions.filter(
-        session => session.id !== sessionId
-    );
-
-    saveSessions();
+    try { checked(await db.from('study_sessions').delete().eq('id',sessionId).eq('user_id',currentUser.uid)); } catch(e){report(e);return;}
+    studySessions = studySessions.filter(session => session.id !== sessionId);
     refreshAllDisplays();
 }
 
@@ -1379,8 +1342,10 @@ function displayWeeklySummary() {
     setText("weeklySessionCount", weeklySessions.length);
     setText("weeklyAverageTime", formatReadableTime(total / 7));
 
-    const weeklyGoal = 21 * 3600000;
-    const goalPercentage = Math.round(total / weeklyGoal * 100);
+    const weeklyGoal = studyGoals.weekly * 60000;
+    setText("weeklyGoalTarget", `/ ${formatReadableTime(weeklyGoal)}`);
+    setText("weeklyGoalSubtitle", `Your weekly target is ${formatReadableTime(weeklyGoal)} of focused study.`);
+    const goalPercentage = Math.min(100, Math.floor(total / weeklyGoal * 100));
 
     setText("weeklyGoalTime", formatReadableTime(total));
     setText("weeklyGoalPercentage", `${goalPercentage}%`);
@@ -1389,7 +1354,8 @@ function displayWeeklySummary() {
 
     if (progressBar) {
         progressBar.style.width =
-            `${Math.min(goalPercentage, 100)}%`;
+            `${Math.min(total / weeklyGoal * 100, 100)}%`;
+        progressBar.classList.toggle("is-complete", total >= weeklyGoal);
     }
 
     const goalDescription = getElement("weeklyGoalDescription");
@@ -1456,7 +1422,7 @@ function displayWeeklySubjects(weeklySessions, total) {
 
     Object.entries(subjectTotals)
         .sort((a, b) => b[1] - a[1])
-        .forEach(([name, duration]) => {
+        .forEach(([name, duration], index) => {
             const percentage = total > 0
                 ? Math.round(duration / total * 100)
                 : 0;
@@ -1482,6 +1448,7 @@ function displayWeeklySubjects(weeklySessions, total) {
             const progressFill = document.createElement("div");
             progressFill.className = "subject-progress-fill";
             progressFill.style.width = `${percentage}%`;
+            progressFill.dataset.accent = String(index % 5);
 
             progressBar.appendChild(progressFill);
             item.append(details, progressBar);
@@ -1809,9 +1776,11 @@ function setTheme(theme, showMessage = true) {
         selectedTheme === "dark"
     );
 
-    localStorage.setItem("studySpaceTheme", selectedTheme);
+    localStorage.setItem("studySpaceThemeV5", selectedTheme);
     updateThemeButtons(selectedTheme);
+    if (localStorage.getItem("studySpaceBackground") === "default") document.body.style.backgroundImage = "";
 
+    if (showMessage && currentUser) saveSettings().catch(report);
     if (themeMessage && showMessage) {
         themeMessage.textContent = selectedTheme === "dark"
             ? "Dark mode is now enabled."
@@ -1821,7 +1790,7 @@ function setTheme(theme, showMessage = true) {
 
 function initializeTheme() {
     const savedTheme =
-        localStorage.getItem("studySpaceTheme") || "light";
+        localStorage.getItem("studySpaceThemeV5") || "dark";
 
     setTheme(savedTheme, false);
 }
@@ -1839,12 +1808,7 @@ const customBackgroundInput = getElement("customBackgroundInput");
 const removeCustomBackgroundButton = getElement("removeCustomBackgroundButton");
 const backgroundMessage = getElement("backgroundMessage");
 
-const backgroundPresets = {
-    default: "",
-    nature: "linear-gradient(135deg, #dcefdc, #edf5e9, #c8dfd0)",
-    space: "linear-gradient(135deg, #171b3a, #34346b, #171b3a)",
-    ocean: "linear-gradient(135deg, #c7e9f5, #d9f3f4, #9bcbdc)"
-};
+const backgroundPresets = { nature: 'url("images/morning.webp")', space: 'url("images/midnight.webp")' };
 
 function applyBackground(background) {
     document.body.classList.remove("custom-background");
@@ -1891,8 +1855,14 @@ function applyCustomBackground(imageData) {
 }
 
 function initializeBackground() {
+    // Select the new midnight wallpaper once when upgrading this version.
+    if (!localStorage.getItem("studySpaceMidnightWallpaperV1")) {
+        applyBackground("space");
+        localStorage.setItem("studySpaceMidnightWallpaperV1", "1");
+        return;
+    }
     const savedBackground =
-        localStorage.getItem("studySpaceBackground") || "default";
+        localStorage.getItem("studySpaceBackground") || "space";
 
     const customImage =
         localStorage.getItem("studySpaceCustomBackground");
@@ -1903,7 +1873,7 @@ function initializeBackground() {
         applyBackground(
             backgroundPresets[savedBackground] !== undefined
                 ? savedBackground
-                : "default"
+                : "space"
         );
     }
 }
@@ -1918,6 +1888,7 @@ backgroundOptions.forEach(option => {
         )) return;
 
         applyBackground(background);
+        saveSettings().catch(report);
 
         if (backgroundMessage) {
             backgroundMessage.textContent =
@@ -1990,7 +1961,7 @@ if (customBackgroundInput) {
 if (removeCustomBackgroundButton) {
     removeCustomBackgroundButton.addEventListener("click", () => {
         localStorage.removeItem("studySpaceCustomBackground");
-        applyBackground("default");
+        applyBackground("space");
 
         if (customBackgroundInput) {
             customBackgroundInput.value = "";
@@ -2035,3 +2006,43 @@ function initializeStudySpace() {
 }
 
 showLoginScreen();
+
+ document.querySelectorAll(".password-toggle").forEach(button => button.addEventListener("click", () => { const input = getElement(button.dataset.password); const show = input.type === "password"; input.type = show ? "text" : "password"; button.textContent = show ? "Hide" : "Show"; button.setAttribute("aria-pressed", String(show)); }));
+
+function updateRoomClock(){const now=new Date(); document.getElementById("roomClock").textContent=now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});document.getElementById("roomDate").textContent=now.toLocaleDateString([], {weekday:"long",month:"long",day:"numeric"});}
+updateRoomClock();setInterval(updateRoomClock,1000);
+
+getElement("historySearch")?.addEventListener("input", displayStudyHistory);
+getElement("quickSubject")?.addEventListener("click", () => { showPage("subjects"); getElement("subjectName")?.focus(); });
+
+getElement("studyGoalsForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!currentUser) return;
+    const daily = Number(getElement("dailyGoalMinutes").value);
+    const weekly = Number(getElement("weeklyGoalMinutes").value);
+    if (!validGoal(daily, 1440) || !validGoal(weekly, 10080)) {
+        setText("studyGoalsMessage", "Enter valid whole minutes for both goals."); return;
+    }
+    const previous = studyGoals;
+    studyGoals = { daily, weekly };
+    try { await saveSettings(); } catch(e) { studyGoals = previous; setText("studyGoalsMessage", e.message); return; }
+    displayDashboard(); displayWeeklySummary();
+    setText("studyGoalsMessage", "Your study goals have been saved.");
+});
+
+getElement("historyRange")?.addEventListener("change", displayStudyHistory);
+
+// Account disclosure: keyboard and outside-click dismissal.
+(() => {
+ const toggle = getElement("profileToggle"), panel = getElement("profilePanel");
+ function setOpen(open) { panel.hidden = !open; toggle.setAttribute("aria-expanded", String(open)); }
+ toggle.addEventListener("click", () => setOpen(panel.hidden));
+ document.addEventListener("click", e => { if (!toggle.contains(e.target) && !panel.contains(e.target)) setOpen(false); });
+ document.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) { setOpen(false); toggle.focus(); } });
+ logoutButton.addEventListener("click", () => setOpen(false));
+})();
+
+(async()=>{busy=true;try {const data=checked(await db.auth.getSession()); if(recoveryEvent || recoveryLink || recoveryMarker) {
+    if(data.session && recoveryEvent) { recoveryActive=true; recoveryView('newPasswordForm'); }
+    else { if(data.session) checked(await db.auth.signOut({scope:'local'})); history.replaceState(null,'',location.pathname); recoveryView('forgotForm'); showAuthMessage('Reset link is invalid or expired. Request a new link.'); }
+} else if(data.session) await enter(data.session.user);} catch(e){showAuthMessage(e.message);} finally{busy=false;}})();
