@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#101113"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>StudySpace - Study Session Tracker</title>
-<link href="style.css?v=music-lounge-4" rel="stylesheet"/>
+<link href="style.css?v=music-lounge-5" rel="stylesheet"/>
 </head>
 <body class="dark-mode">
 <div class="auth-screen" id="authScreen">
@@ -635,7 +635,8 @@
 </div>
 </main>
 <aside class="focus-sounds" aria-label="Focus sounds">
-  <section id="focusSoundPanel" hidden>
+  <div id="focusSoundBackdrop" hidden aria-hidden="true"></div>
+  <section id="focusSoundPanel" aria-label="Music Lounge" hidden>
     <div class="focus-sound-heading"><div><strong>Music Lounge</strong><small>Your space, your sound.</small></div><button id="focusSoundClose" type="button" aria-label="Close focus sounds">×</button></div>
     <div class="lounge-tabs" role="group" aria-label="Music source"><button type="button" data-source="ambient" aria-pressed="true">Ambient</button><button type="button" data-source="spotify" aria-pressed="false">Spotify</button><button type="button" data-source="youtube" aria-pressed="false">YouTube</button></div>
     <div id="loungeAmbient" class="lounge-content">
@@ -658,6 +659,6 @@
   <audio id="focusSoundAudio" preload="none" loop></audio>
 </aside>
 </div>
-<script src="script.js?v=music-lounge-3" type="module"></script>
+<script src="script.js?v=music-lounge-5" type="module"></script>
 </body>
 </html>

@@ -2291,8 +2291,54 @@ if (window.visualViewport) {
     volume.value = stored('ssFocusVolume','35');
     function setVolume(){ audio.volume = Number(volume.value)/100; setText('focusSoundPercent',volume.value+'%'); remember('ssFocusVolume',volume.value); }
     setVolume();
-    function open(value){ panel.hidden=!value; toggle.setAttribute('aria-expanded',String(value)); }
-    toggle.addEventListener('click',()=>open(panel.hidden));
+    const mobileLounge = matchMedia('(max-width: 850px)');
+    const backdrop = getElement('focusSoundBackdrop');
+    function open(value){
+        panel.hidden=!value; toggle.setAttribute('aria-expanded',String(value));
+        backdrop.hidden=!value || !mobileLounge.matches;
+        if(value && mobileLounge.matches) getElement('focusSoundClose').focus({preventScroll:true});
+    }
+    backdrop.addEventListener('click',()=>{open(false);toggle.focus({preventScroll:true});});
+    let drag=null, suppressClick=false;
+    function place(x,y){
+        const w=toggle.offsetWidth,h=toggle.offsetHeight;
+        x=Math.max(8,Math.min(x,innerWidth-w-8));
+        y=Math.max(8,Math.min(y,innerHeight-h-8));
+        toggle.style.setProperty('--lounge-x',x+'px');
+        toggle.style.setProperty('--lounge-y',y+'px');
+        return {x,y};
+    }
+    function restorePosition(){
+        backdrop.hidden=panel.hidden || !mobileLounge.matches;
+        if(!mobileLounge.matches || appContainer.hidden)return;
+        try{const pos=JSON.parse(stored('ssLoungePosition','null'));if(pos && Number.isFinite(pos.x) && Number.isFinite(pos.y))place(pos.x,pos.y);}catch{}
+    }
+    toggle.addEventListener('pointerdown',e=>{
+        if(!mobileLounge.matches || !e.isPrimary || e.button!==0)return;
+        suppressClick=false;
+        const r=toggle.getBoundingClientRect();
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};
+        toggle.setPointerCapture(e.pointerId);
+    });
+    toggle.addEventListener('pointermove',e=>{
+        if(!drag || drag.id!==e.pointerId)return;
+        const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+        if(!drag.moved && Math.hypot(dx,dy)<8)return;
+        drag.moved=true; place(drag.left+dx,drag.top+dy);
+    });
+    function finishDrag(e){
+        if(!drag || drag.id!==e.pointerId)return;
+        if(drag.moved){const r=toggle.getBoundingClientRect();remember('ssLoungePosition',JSON.stringify(place(r.left,r.top)));suppressClick=true;}
+        drag=null;
+    }
+    toggle.addEventListener('pointerup',finishDrag);
+    toggle.addEventListener('pointercancel',finishDrag);
+    toggle.addEventListener('lostpointercapture',finishDrag);
+    toggle.addEventListener('click',e=>{if(suppressClick && e.detail!==0){suppressClick=false;return;}suppressClick=false;open(panel.hidden);});
+    window.addEventListener('resize',restorePosition);
+    mobileLounge.addEventListener('change',restorePosition);
+    new MutationObserver(restorePosition).observe(appContainer,{attributes:true,attributeFilter:['hidden']});
+    restorePosition();
     getElement('focusSoundClose').addEventListener('click',()=>{open(false);toggle.focus();});
     panel.addEventListener('keydown',e=>{if(e.key==='Escape'){open(false);toggle.focus();}});
     async function start(){

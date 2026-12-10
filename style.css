@@ -2574,3 +2574,18 @@ body.ambient-playing #timer.active .timer-card{animation:ambient-float 7s ease-i
 @keyframes music-edge-glow{0%,100%{box-shadow:0 0 9px rgba(var(--music-glow-rgb),.18)}50%{box-shadow:0 0 26px rgba(var(--music-glow-rgb),.42)}}
 @media(max-width:760px){body.ambient-playing #timer.active .timer-card{animation-name:ambient-float-mobile,music-edge-glow}}
 @media(prefers-reduced-motion:reduce){body.ambient-playing #focusSoundToggle,body.ambient-playing #timer.active .timer-card{animation:none!important}}
+
+/* Mobile floating Music Lounge. Desktop positioning remains unchanged. */
+#focusSoundBackdrop{display:none}
+@media(max-width:850px){
+ .focus-sounds{position:fixed;inset:0;margin:0;padding:0;z-index:1100;pointer-events:none;display:block}
+ #focusSoundToggle{position:fixed;left:var(--lounge-x,12px);top:var(--lounge-y,auto);bottom:auto;width:44px;height:44px;min-height:44px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:auto;cursor:grab}
+ #focusSoundToggle:not([style*="--lounge-y"]){bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+ #focusSoundToggle:active{cursor:grabbing}
+ #focusSoundBackdrop:not([hidden]){display:block;position:fixed;inset:0;background:#0006;pointer-events:auto}
+ #focusSoundPanel:not([hidden]){position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(350px,calc(100vw - 28px));max-height:80dvh;overflow:auto;overscroll-behavior:contain;pointer-events:auto;z-index:2;animation:lounge-mobile-open .2s ease-out}
+ .focus-sounds:has(#focusSoundPanel:not([hidden])) #focusSoundToggle{visibility:hidden}
+ .mobile-keyboard .focus-sounds{display:block}
+ .mobile-keyboard #focusSoundPanel:not([hidden]){top:12px;transform:translateX(-50%);max-height:50dvh;animation:none}
+}
+@keyframes lounge-mobile-open{from{opacity:0;transform:translate(-50%,-48%)}to{opacity:1;transform:translate(-50%,-50%)}}
